@@ -94,6 +94,35 @@ namespace Deck
             return new Font(fallback, pixels, FontStyle.Regular, GraphicsUnit.Pixel);
         }
 
+        // Fonts at any size in pixels, for content that grows with its window (the large timers).
+        // The few sizes in use are kept; the collection is emptied if resizing fills it up.
+        static readonly System.Collections.Generic.Dictionary<int, Font> sized = new System.Collections.Generic.Dictionary<int, Font>();
+
+        static Font SizedFont(int key, Func<Font> make)
+        {
+            Font f;
+            if (sized.TryGetValue(key, out f)) return f;
+            if (sized.Count > 200) sized.Clear();
+            f = make();
+            sized[key] = f;
+            return f;
+        }
+
+        public static Font Sized(bool bold, int pixels)
+        {
+            pixels = Math.Max(6, Math.Min(600, pixels));
+            return SizedFont(pixels * 4 + (bold ? 1 : 0), delegate
+            {
+                return Make(bold ? "Geist SemiBold" : "Geist Medium", bold ? "Segoe UI Semibold" : "Segoe UI", pixels * 72f / 96f, 1f);
+            });
+        }
+
+        public static Font IconSized(int pixels)
+        {
+            pixels = Math.Max(6, Math.Min(200, pixels));
+            return SizedFont(pixels * 4 + 2, delegate { return new Font("Segoe MDL2 Assets", pixels, FontStyle.Regular, GraphicsUnit.Pixel); });
+        }
+
         // appearance: "system", "light" or "dark". accent: one of Accents.
         public static void Apply(string appearance, string accent)
         {

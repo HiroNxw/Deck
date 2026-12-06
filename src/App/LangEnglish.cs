@@ -54,6 +54,7 @@ namespace Deck
             d["Afficher le compte à rebours flottant"] = "Show the floating countdown";
             d["Afficher le ping dans la zone de notification (au lieu de l'icône Deck)"] = "Show the ping as a number in the tray, instead of the Deck icon";
             d["Afficher les noms d'utilisateur dans la liste"] = "Show usernames in the account list";
+            d["Ajouter"] = "Add";
             d["Ajouter un compte"] = "Add account";
             d["Ajouter un minuteur"] = "Add timer";
             d["Ajouter un raccourci"] = "Add shortcut";
@@ -166,6 +167,7 @@ namespace Deck
             d["Fichier introuvable : "] = "File not found: ";
             d["Français ou anglais, affichage net sur chaque écran, export et import des réglages."] = "French or English, sharp on every screen, settings export and import.";
             d["Go"] = "GB";
+            d["Grand"] = "Large";
             d["Général"] = "General";
             d["Hors ligne"] = "Offline";
             d["Identifiant Discord"] = "Discord user ID";
@@ -237,6 +239,7 @@ namespace Deck
             d["Les mots de passe sont verrouillés par un code. Déverrouille d'abord."] = "The passwords are locked with a code. Unlock first.";
             d["Les surnoms et noms d'utilisateur ne peuvent pas contenir de tabulation ni de saut de ligne."] = "Nicknames and usernames can't contain tabs or line breaks.";
             d["Limiter à 200 ms"] = "Cap at 200 ms";
+            d["Liste"] = "List";
             d["Masquer le compte à rebours flottant"] = "Hide the floating countdown";
             d["Me prévenir quand un pic de lag commence"] = "Notify me when a lag spike starts";
             d["Message envoyé. Regarde le salon Discord."] = "Message sent. Check the Discord channel.";
@@ -252,6 +255,7 @@ namespace Deck
             d["Minuteur taxe (1 heure)"] = "Tax timer (1 hour)";
             d["Minuteurs"] = "Timers";
             d["Minuteurs : raccourci pour relancer, notification avec boutons, mention Discord, compte à rebours flottant."] = "Timers: shortcut to restart, notification with buttons, Discord mention, floating countdown.";
+            d["Minuteurs en grand : une carte par minuteur qui remplit la fenêtre, lisible de loin ou sur un second écran. Bouton Grand / Liste en haut à droite."] = "Large timers: one card per timer filling the window, readable from far away or on a second screen. Large / List button at the top right.";
             d["Mise à jour disponible"] = "Update available";
             d["Modifications de la table de culture"] = "Modifications on the grow table";
             d["Modifier le compte"] = "Edit account";

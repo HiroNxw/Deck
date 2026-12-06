@@ -12,6 +12,9 @@ namespace Deck
 {
     static class Snapshot
     {
+        // --size: the window size for the pictures, instead of the size Deck opens at.
+        public static Size WindowSize;
+
         public static void Schedule(DeckApp app, string folder, bool screenTest)
         {
             if (screenTest)
@@ -31,6 +34,7 @@ namespace Deck
             app.Cfg.Set("network.GameTarget", "1.1.1.1");
             app.Window.StartPosition = FormStartPosition.Manual;
             app.Window.Location = new Point(-30000, -30000);   // off screen: nothing flashes up
+            if (!WindowSize.IsEmpty) app.Window.Size = WindowSize;
             app.Window.ShowInTaskbar = false;
             app.Window.Show();
 
@@ -105,6 +109,10 @@ namespace Deck
                 {
                     app.ApplyTheme(look[0], look[1]);
                     foreach (IModule m in app.Modules) Page(app, m.Id, folder, look[0]);
+                    // The timers page again, as a list.
+                    timers.BigView = false;
+                    Page(app, timers.Id, folder, look[0] + "-list");
+                    timers.BigView = true;
                     Page(app, MainWindow.SettingsId, folder, look[0]);
                     using (TrayPopup popup = app.BuildTrayPopup())
                     {

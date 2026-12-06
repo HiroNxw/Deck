@@ -21,6 +21,11 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.2";
+            s.Lines.Add(L.T("Minuteurs en grand : une carte par minuteur qui remplit la fenêtre, lisible de loin ou sur un second écran. Bouton Grand / Liste en haut à droite."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.1";
             s.Lines.Add(L.T("ROB RUN : minuteurs du labo, réacteur chimique (selon son niveau) et congélateur (selon ses améliorations)."));
             s.Lines.Add(L.T("La page Minuteurs défile quand il y a beaucoup de minuteurs."));

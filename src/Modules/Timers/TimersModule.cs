@@ -238,6 +238,9 @@ namespace Deck
         public string DiscordId { get { return app.Cfg.Get("timers.DiscordId", ""); } set { app.Cfg.Set("timers.DiscordId", value); } }
 
         // The floating countdown. It only shows while a timer is on.
+        // The Timers page as large cards instead of a list.
+        public bool BigView { get { return app.Cfg.GetBool("timers.BigView", true); } set { app.Cfg.Set("timers.BigView", value); } }
+
         public bool WidgetOn
         {
             get { return app.Cfg.GetBool("timers.Widget", false); }

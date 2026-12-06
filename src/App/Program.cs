@@ -5,7 +5,7 @@
 //   --uninstall [--quiet] remove the installed program; --quiet asks nothing and keeps settings and accounts
 //   --update              install the latest release if it is newer than this copy, then start it
 //   --snapshot <folder>   save a picture of every page into <folder> and exit (self check)
-//       with --scale 1.75 (draw as on a 175% screen) and --lang en (in English)
+//       with --scale 1.75 (draw as on a 175% screen), --lang en (in English), --size 1920x1040 (window size)
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -62,6 +62,12 @@ namespace Deck
                 else if (args[i] == "--scale" && i + 1 < args.Length) float.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out options.Scale);
                 else if (args[i] == "--lang" && i + 1 < args.Length) options.Language = args[++i];
                 else if (args[i] == "--screens") options.ScreenTest = true;
+                else if (args[i] == "--size" && i + 1 < args.Length)
+                {
+                    string[] wh = args[++i].Split('x');
+                    int w, h;
+                    if (wh.Length == 2 && int.TryParse(wh[0], out w) && int.TryParse(wh[1], out h)) Snapshot.WindowSize = new System.Drawing.Size(w, h);
+                }
                 else if (args[i] == "--install") install = true;
                 else if (args[i] == "--uninstall") uninstall = true;
                 else if (args[i] == "--quiet") quiet = true;

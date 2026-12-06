@@ -16,6 +16,8 @@ namespace Deck
         readonly Txt title, subtitle, listLabel, actionsLabel, gameLabel;
         readonly Btn add, widgetRow, addTax, addGrow, addReactor, addFreezer;
         readonly TimerList list = new TimerList();
+        readonly TimerBoard board = new TimerBoard();
+        readonly Btn viewList, viewBig, addQuick;
         readonly Control bottom = new Control();
         readonly System.Windows.Forms.Timer second = new System.Windows.Forms.Timer();
 
@@ -32,6 +34,22 @@ namespace Deck
             list.Toggled += delegate(Reminder r) { module.SetOn(r, !r.On); };
             list.RestartRequested += delegate(Reminder r) { module.Restart(r); };
             list.EditRequested += delegate(Reminder r) { Edit(r, r.Kind); };
+            board.Items = module.Items;
+            board.Toggled += delegate(Reminder r) { module.SetOn(r, !r.On); };
+            board.RestartRequested += delegate(Reminder r) { module.Restart(r); };
+            board.EditRequested += delegate(Reminder r) { Edit(r, r.Kind); };
+
+            // Top right: the two ways to show the timers, and a quick "add" for the large view,
+            // whose page has no room for the rows that add one.
+            viewBig = new Btn(L.T("Grand"), BtnKind.Ghost);
+            viewList = new Btn(L.T("Liste"), BtnKind.Ghost);
+            viewBig.Click += delegate { SetView(true); };
+            viewList.Click += delegate { SetView(false); };
+            addQuick = new Btn(L.T("Ajouter"), BtnKind.Outline);
+            addQuick.Glyph = "\uE710";
+            addQuick.Width = addQuick.PreferredWidth();
+            addQuick.Click += delegate { Edit(null, Reminder.Custom); };
+            Controls.Add(viewBig); Controls.Add(viewList); Controls.Add(addQuick); Controls.Add(board);
 
             actionsLabel = new Txt(L.T("Actions"), Theme.Label, Tone.Dim);
             add = Row(L.T("Ajouter un minuteur"), Reminder.Custom);
@@ -55,7 +73,7 @@ namespace Deck
 
             module.Changed += OnChanged;
             second.Interval = 1000;   // the countdowns
-            second.Tick += delegate { if (Visible) list.Invalidate(); };
+            second.Tick += delegate { if (Visible) { list.Invalidate(); board.Invalidate(); } };
             second.Start();
         }
 
@@ -94,6 +112,15 @@ namespace Deck
             ShowWidgetState();
             DoLayout();
             list.Invalidate();
+            board.Invalidate();
+        }
+
+        void SetView(bool big)
+        {
+            if (module.BigView == big) return;
+            module.BigView = big;
+            AutoScrollPosition = new Point(0, 0);
+            DoLayout();
         }
 
         // timer: the one to change, or null to add one of the given kind.
@@ -114,12 +141,31 @@ namespace Deck
 
         void DoLayout()
         {
-            if (title == null || addFreezer == null || widgetRow == null || Width < 50) return;
+            if (title == null || addFreezer == null || widgetRow == null || viewBig == null || Width < 50) return;
             int m = Theme.Px(28), w = Math.Min(ClientSize.Width - 2 * m, Theme.Px(560));
             int inset = Theme.Px(10);
-            int top = AutoScrollPosition.Y;   // 0, or negative once the page is scrolled down
+            // The large view needs timers to show; with none, the list and its "add" rows are shown.
+            bool big = module.BigView && module.Items.Count > 0;
+            int top = big ? 0 : AutoScrollPosition.Y;   // 0, or negative once the page is scrolled down
             title.Location = new Point(m, top + Theme.Px(22));
             subtitle.Location = new Point(m, title.Bottom + Theme.Px(4));
+
+            viewBig.SetChecked(module.BigView);
+            viewList.SetChecked(!module.BigView);
+            int right = ClientSize.Width - m;
+            viewList.Location = new Point(right - viewList.Width, top + Theme.Px(20));
+            viewBig.Location = new Point(viewList.Left - Theme.Px(2) - viewBig.Width, viewList.Top);
+            addQuick.Location = new Point(viewBig.Left - Theme.Px(12) - addQuick.Width, viewList.Top);
+
+            foreach (Control c in new Control[] { listLabel, list, actionsLabel, add, widgetRow, gameLabel, addTax, addGrow, addReactor, addFreezer, bottom }) c.Visible = !big;
+            board.Visible = big;
+            addQuick.Visible = big;
+            if (big)
+            {
+                int boardTop = subtitle.Bottom + Theme.Px(22);
+                board.Bounds = new Rectangle(m, boardTop, Math.Max(100, ClientSize.Width - 2 * m), Math.Max(Theme.Px(160), ClientSize.Height - boardTop - Theme.Px(26)));
+                return;
+            }
 
             int y = subtitle.Bottom + Theme.Px(26);
             listLabel.Location = new Point(m, y);
