@@ -63,6 +63,7 @@ namespace Deck
             d["Annuler"] = "Cancel";
             d["Apparence"] = "Appearance";
             d["Appuie sur les touches…"] = "Press the keys…";
+            d["Après la connexion, ouvrir\u00a0:"] = "After sign-in, open:";
             d["Arguments (facultatif)"] = "Arguments (optional)";
             d["Arrêté"] = "Off";
             d["Aucun"] = "None";
@@ -104,7 +105,7 @@ namespace Deck
             d["Choisir un programme ou un raccourci"] = "Choose a program or a shortcut";
             d["Cible"] = "Target";
             d["Clair"] = "Light";
-            d["Clique sur un compte pour fermer le jeu, relancer le Riot Client et s'y connecter."] = "Click an account to close the game, reopen the Riot Client and sign in to it.";
+            d["Clique sur un compte pour t'y connecter (le jeu en cours est fermé). Glisse une ligne pour changer l'ordre."] = "Click an account to sign in to it (a running game is closed). Drag a row to change the order.";
             d["Clique sur un périphérique pour en faire celui par défaut de Windows."] = "Click a device to make it the Windows default.";
             d["Clique sur un raccourci pour le lancer. Glisse une ligne pour la déplacer, ou dépose un fichier ici pour l'ajouter."] = "Click a shortcut to start it. Drag a row to move it, or drop a file here to add it.";
             d["Clique, puis appuie sur les touches."] = "Click, then press the keys.";
@@ -113,8 +114,10 @@ namespace Deck
             d["Compte à rebours flottant, toujours visible"] = "Floating countdown, always on top";
             d["Comptes"] = "Accounts";
             d["Comptes Riot"] = "Riot accounts";
+            d["Comptes Riot : Deck demande maintenant avant de fermer un jeu en cours (réglable)."] = "Riot accounts: Deck now asks before closing a running game (can be changed).";
             d["Comptes Riot : note et raccourci par compte, ordre libre, code de verrouillage, comptes sans mot de passe."] = "Riot accounts: note and shortcut per account, free ordering, code lock, accounts without a password.";
             d["Comptes Riot verrouillés"] = "Riot accounts locked";
+            d["Congélateur (labo)"] = "Freezer (lab)";
             d["Connecte-toi d'abord à ce compte dans le Riot Client en cochant «\u00a0Rester connecté\u00a0». Deck garde cette connexion et la remet en place pour changer de compte."] = "Sign in to this account in the Riot Client first, with \"Stay signed in\" ticked. Deck keeps that sign-in and puts it back to switch accounts.";
             d["Connexion enregistrée."] = "Sign-in saved.";
             d["Connexion perdue"] = "Connection lost";
@@ -133,9 +136,9 @@ namespace Deck
             d["Demander avant de fermer un jeu en cours"] = "Ask before closing a running game";
             d["Dernier lancement par Windows : "] = "Last started by Windows: ";
             d["Des rappels. Quand l'un arrive à zéro : une notification et un son."] = "Reminders. When one runs out you get a notification and a sound.";
-            d["Donne un nom au minuteur."] = "Give the timer a name.";
             d["Donne un nom au raccourci."] = "Give the shortcut a name.";
             d["Donne un surnom à ce compte."] = "Enter a nickname for this account.";
+            d["Drogue (table de culture)"] = "Drugs (grow table)";
             d["Durée"] = "How long";
             d["Durée d'un cycle complet (suit les choix, modifiable)"] = "Length of a full run (follows the choices, editable)";
             d["Définir un code"] = "Set a code";
@@ -233,7 +236,6 @@ namespace Deck
             d["Le raccourci fait défiler les sorties dont l'interrupteur est activé sur la page Audio."] = "The shortcut cycles through the outputs whose switch is on, on the Audio page.";
             d["Le surnom ne doit pas dépasser "] = "Keep the nickname to ";
             d["Le téléchargement est incomplet ou a été modifié. Réessaie."] = "The download is incomplete or was altered. Try again.";
-            d["League of Legends : EUW 104.160.141.3  ·  EUNE 104.160.142.3  ·  NA 104.160.131.3"] = "League of Legends: EUW 104.160.141.3  ·  EUNE 104.160.142.3  ·  NA 104.160.131.3";
             d["Les deux saisies ne sont pas identiques."] = "The two entries are not the same.";
             d["Les identifiants sont remplis, mais le bouton de connexion n'a pas réagi. Appuie sur Entrée dans le Riot Client."] = "Your details are filled in, but the sign-in button didn't respond. Press Enter in the Riot Client.";
             d["Les mots de passe sont verrouillés par un code. Déverrouille d'abord."] = "The passwords are locked with a code. Unlock first.";
@@ -245,16 +247,19 @@ namespace Deck
             d["Message envoyé. Regarde le salon Discord."] = "Message sent. Check the Discord channel.";
             d["Mettre à jour"] = "Update";
             d["Mettre à jour Deck"] = "Update Deck";
+            d["Minuteur"] = "Timer";
             d["Minuteur congélateur"] = "Freezer timer";
             d["Minuteur congélateur (labo, selon les améliorations)"] = "Freezer timer (lab, by upgrades)";
             d["Minuteur drogue"] = "Drug timer";
             d["Minuteur drogue (table de culture, selon les modifications)"] = "Drug timer (grow table, by modification)";
+            d["Minuteur personnalisé"] = "Custom timer";
             d["Minuteur réacteur"] = "Reactor timer";
             d["Minuteur réacteur (labo, selon le niveau du réacteur)"] = "Reactor timer (lab, by reactor tier)";
             d["Minuteur taxe"] = "Tax timer";
             d["Minuteur taxe (1 heure)"] = "Tax timer (1 hour)";
             d["Minuteurs"] = "Timers";
             d["Minuteurs : raccourci pour relancer, notification avec boutons, mention Discord, compte à rebours flottant."] = "Timers: shortcut to restart, notification with buttons, Discord mention, floating countdown.";
+            d["Minuteurs en grand : le bouton Ajouter propose aussi les minuteurs ROB RUN tout prêts, et les cartes prennent toute la largeur."] = "Large timers: the Add button also offers the ready-made ROB RUN timers, and the cards use the full width.";
             d["Minuteurs en grand : une carte par minuteur qui remplit la fenêtre, lisible de loin ou sur un second écran. Bouton Grand / Liste en haut à droite."] = "Large timers: one card per timer filling the window, readable from far away or on a second screen. Large / List button at the top right.";
             d["Mise à jour disponible"] = "Update available";
             d["Modifications de la table de culture"] = "Modifications on the grow table";
@@ -277,7 +282,6 @@ namespace Deck
             d["Ouvrir le dossier"] = "Open folder";
             d["Ouvrir le dossier des journaux"] = "Open lag log folder";
             d["Ouvrir les journaux"] = "Open logs";
-            d["Ouvrir\u00a0:"] = "Open:";
             d["PERDU"] = "LOST";
             d["Paquet perdu  #VALX{HH:mm:ss}"] = "Packet lost  #VALX{HH:mm:ss}";
             d["Paramètres"] = "Settings";
@@ -306,6 +310,7 @@ namespace Deck
             d["Raccourci pour passer à la sortie suivante"] = "Shortcut to switch to the next output";
             d["Raccourci pour relancer (facultatif)"] = "Shortcut to restart it (optional)";
             d["Raccourcis"] = "Shortcuts";
+            d["Raccourcis League of Legends"] = "League of Legends shortcuts";
             d["Rang, région, main ou smurf…"] = "Rank, region, main or smurf…";
             d["Rappel de quoi\u00a0?"] = "What to remind you of";
             d["Recherche de mises à jour…"] = "Checking for updates…";
@@ -328,11 +333,13 @@ namespace Deck
             d["Routeur"] = "Router";
             d["Routeur  #VALX{HH:mm:ss}  ·  #VALY{0} ms"] = "Router  #VALX{HH:mm:ss}  ·  #VALY{0} ms";
             d["Routeur hors de cause : fournisseur ou Internet."] = "The router is not at fault: provider or the internet.";
+            d["Réacteur (labo)"] = "Reactor (lab)";
             d["Réacteur I"] = "Reactor I";
             d["Réacteur II"] = "Reactor II";
             d["Réacteur III"] = "Reactor III";
             d["Réacteur chimique"] = "Chemical Reactor";
             d["Réfrigérant"] = "Refrigerant";
+            d["Réglages"] = "Settings";
             d["Réglages (sans comptes ni mots de passe)"] = "Settings (no accounts or passwords)";
             d["Réglages Deck"] = "Deck settings";
             d["Réglages et journaux"] = "Settings and logs";
@@ -350,6 +357,7 @@ namespace Deck
             d["Sauvegardes automatiques des réglages"] = "Automatic settings backups";
             d["Serveur Internet à pinger"] = "Internet server to ping";
             d["Serveur de jeu à pinger (vide = aucun)"] = "Game server to ping (empty = none)";
+            d["Serveurs League of Legends en un clic pour le ping de jeu ; un minuteur sans nom prend sa durée comme nom."] = "League of Legends servers in one click for the game ping; a timer without a name is named after its length.";
             d["Seuls des fichiers peuvent être ajoutés, pas des dossiers."] = "Only files can be added, not folders.";
             d["Si tu lis ceci, les rappels arriveront ici."] = "If you can read this, reminders will arrive here.";
             d["Sombre"] = "Dark";
@@ -366,6 +374,7 @@ namespace Deck
             d["Surtout chez toi ("] = "Mostly your side (";
             d["Surtout le fournisseur ou Internet."] = "Mostly the provider or the internet.";
             d["Système"] = "System";
+            d["Taxe (1 heure)"] = "Tax (1 hour)";
             d["Temps de congélation (suit les choix, modifiable)"] = "Freezing time (follows the choices, editable)";
             d["Temps de pousse (suit les modifications, modifiable)"] = "Grow time (follows the modifications, or type your own)";
             d["Température GPU"] = "GPU temperature";
@@ -376,6 +385,7 @@ namespace Deck
             d["Tous les fichiers"] = "All files";
             d["Téléchargement de la version "] = "Downloading version ";
             d["Un autre compte enregistré porte déjà ce surnom."] = "Another saved account already uses this nickname.";
+            d["Un bouton Réglages sur les pages Réseau, Comptes Riot, Minuteurs et Audio ouvre directement leurs réglages."] = "A Settings button on the Network, Riot accounts, Timers and Audio pages opens their settings directly.";
             d["Un identifiant Discord est un long nombre. Dans Discord : Paramètres > Avancés > Mode développeur, puis clic droit sur ton nom > Copier l'identifiant."] = "A Discord user ID is a long number. In Discord: Settings > Advanced > Developer Mode, then right-click your name > Copy User ID.";
             d["Un minuteur ne peut pas dépasser 7 jours."] = "The longest a timer can be is 7 days.";
             d["Un module désactivé ne fait rien en arrière-plan et disparaît de la barre latérale et du menu."] = "A module that is off does nothing in the background and is hidden from the sidebar and the tray menu.";

@@ -34,8 +34,7 @@ namespace Deck
             }
             int rowCount = (n + bestCols - 1) / bestCols;
             int cw = (Width - gap * (bestCols - 1)) / bestCols, ch = (Height - gap * (rowCount - 1)) / rowCount;
-            ch = Math.Min(ch, (int)(cw / 1.45));
-            cw = Math.Min(cw, (int)(ch * 2.4));
+            ch = Math.Min(ch, (int)(cw / 1.45));   // never taller than it is wide; the width is always used in full
             for (int i = 0; i < n; i++)
             {
                 cards[i] = new Rectangle((i % bestCols) * (cw + gap), (i / bestCols) * (ch + gap), cw - 1, ch - 1);

@@ -19,6 +19,7 @@ namespace Deck
         const int MaxSkipped = 64;
 
         DeckApp app;
+        internal DeckApp App { get { return app; } }
         readonly HashSet<string> skipped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // outputs left out of the shortcut's cycle
         int savedSkipped;
         string lastProblem = "";

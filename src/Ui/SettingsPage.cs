@@ -74,7 +74,7 @@ namespace Deck
         }
 
         // Free text. commit gets what was typed and returns what the box should show.
-        public void Text(string label, string value, int boxWidth, Func<string, string> commit)
+        public TextInput Text(string label, string value, int boxWidth, Func<string, string> commit)
         {
             TextInput input = new TextInput(boxWidth);
             input.Value = value;
@@ -87,6 +87,7 @@ namespace Deck
                 apply(s, e);
             };
             Row(label, input);
+            return input;
         }
 
         public Btn Button(string label, string buttonText, Action click)
@@ -144,6 +145,14 @@ namespace Deck
         Txt startupNote, updateNote;
         Btn updateButton;
         Bar updateBar;
+        readonly System.Collections.Generic.Dictionary<string, int> sections = new System.Collections.Generic.Dictionary<string, int>();
+
+        // Scrolls to the section of the module with this id, if it has one.
+        public void ScrollTo(string moduleId)
+        {
+            int y;
+            if (sections.TryGetValue(moduleId, out y)) AutoScrollPosition = new Point(0, Math.Max(0, y));
+        }
 
         public SettingsPage(DeckApp app)
         {
@@ -181,7 +190,11 @@ namespace Deck
             }
             b.Note(L.T("Un module désactivé ne fait rien en arrière-plan et disparaît de la barre latérale et du menu."));
 
-            foreach (IModule module in app.ActiveModules()) module.AddSettings(b);
+            foreach (IModule module in app.ActiveModules())
+            {
+                sections[module.Id] = b.Bottom;   // where this module's section starts
+                module.AddSettings(b);
+            }
 
             b.Section(L.T("À propos"));
             updateButton = b.Button("Deck " + Info.Version, L.T("Vérifier les mises à jour"), delegate

@@ -13,7 +13,7 @@ namespace Deck
         readonly RiotModule module;
         readonly DeckApp app;
         readonly Txt title, subtitle, accountsLabel, actionsLabel, openLabel, status;
-        readonly Btn add;
+        readonly Btn add, settingsLink;
         readonly Rule rule = new Rule();
         readonly AccountList list = new AccountList();
         readonly List<Btn> launchButtons = new List<Btn>();
@@ -26,7 +26,7 @@ namespace Deck
             BackColor = Theme.Bg;
 
             title = new Txt(L.T("Comptes Riot"), Theme.Title, Tone.Normal);
-            subtitle = new Txt(L.T("Clique sur un compte pour fermer le jeu, relancer le Riot Client et s'y connecter."), Theme.Soft, Tone.Dim);
+            subtitle = new Txt(L.T("Clique sur un compte pour t'y connecter (le jeu en cours est fermé). Glisse une ligne pour changer l'ordre."), Theme.Soft, Tone.Dim);
             accountsLabel = new Txt(L.T("Comptes"), Theme.Label, Tone.Dim);
             list.Picked += delegate(Account a) { module.SwitchTo(a.Nickname); };
             list.EditRequested += Edit;
@@ -37,7 +37,9 @@ namespace Deck
             add.AlignLeft = true;
             add.Height = Theme.Px(38);
             add.Click += delegate { Edit(null); };
-            openLabel = new Txt(L.T("Ouvrir\u00a0:"), Theme.Body, Tone.Dim);
+            openLabel = new Txt(L.T("Après la connexion, ouvrir\u00a0:"), Theme.Body, Tone.Dim);
+            settingsLink = app.SettingsLink(module.Id);
+            Controls.Add(settingsLink);
             status = new Txt("", Theme.Body, Tone.Dim);
 
             Controls.Add(title); Controls.Add(subtitle); Controls.Add(accountsLabel); Controls.Add(list);
@@ -143,6 +145,7 @@ namespace Deck
             int inset = Theme.Px(10);   // rows reach this far left of the labels, so their text lines up with them
             title.Location = new Point(m, Theme.Px(22));
             subtitle.Location = new Point(m, title.Bottom + Theme.Px(4));
+            settingsLink.Location = new Point(m + w - settingsLink.Width + inset, Theme.Px(18));
 
             int y = subtitle.Bottom + Theme.Px(26);
             accountsLabel.Location = new Point(m, y);

@@ -17,6 +17,7 @@ namespace Deck
         readonly Txt title, subtitle, outputsLabel, hint, inputsLabel, status;
         readonly DeviceList outputs = new DeviceList(true), inputs = new DeviceList(false);
         readonly Control spacer = new Control();
+        readonly Btn settingsLink;
         readonly System.Windows.Forms.Timer refresh = new System.Windows.Forms.Timer();
         string shown = null;   // what the lists show, to redraw only when something changed
 
@@ -24,6 +25,8 @@ namespace Deck
         {
             this.module = module;
             BackColor = Theme.Bg;
+            settingsLink = module.App.SettingsLink(module.Id);
+            Controls.Add(settingsLink);
             AutoScroll = true;
 
             title = new Txt(L.T("Audio"), Theme.Title, Tone.Normal);
@@ -109,6 +112,7 @@ namespace Deck
             int left = m + ox;
             title.Location = new Point(left, Theme.Px(22) + oy);
             subtitle.Location = new Point(left, title.Bottom + Theme.Px(4));
+            settingsLink.Location = new Point(left + w - settingsLink.Width + inset, Theme.Px(18) + oy);
             int y = subtitle.Bottom + Theme.Px(26);
             outputsLabel.Location = new Point(left, y);
             y = outputsLabel.Bottom + Theme.Px(8);

@@ -23,7 +23,7 @@ namespace Deck
         readonly Engine eng;
         readonly NetworkSettings cfg;
         StatusHeader header;
-        Btn btnLogs, tInternet, tRouter, tGame, tCap;
+        Btn btnLogs, settingsLink, tInternet, tRouter, tGame, tCap;
         Btn[] rangeBtns;
         StatCard cInternet, cRouter, cGame, cAvg, cWorst, cSpikes, cLoss;
         StatCard[] cards;
@@ -131,7 +131,8 @@ namespace Deck
             spikes = new SpikePanel();
             hint = new Txt("", Theme.Sub, Tone.Dim);
 
-            Controls.Add(header); Controls.Add(btnLogs);
+            settingsLink = module.App.SettingsLink(module.Id);
+            Controls.Add(header); Controls.Add(btnLogs); Controls.Add(settingsLink);
             foreach (StatCard c in cards) Controls.Add(c);
             Controls.Add(tInternet); Controls.Add(tRouter); Controls.Add(tCap);
             if (game) Controls.Add(tGame);
@@ -217,12 +218,13 @@ namespace Deck
 
         void DoLayout()
         {
-            if (header == null || Width < 50 || Height < 50) return;
+            if (header == null || settingsLink == null || Width < 50 || Height < 50) return;
             int m = Theme.Px(24), gap = Theme.Px(10), w = ClientSize.Width, h = ClientSize.Height;
             int bh = Theme.Px(32);
 
             btnLogs.Bounds = new Rectangle(w - m - btnLogs.PreferredWidth(), Theme.Px(22), btnLogs.PreferredWidth(), bh);
-            header.Bounds = new Rectangle(m, Theme.Px(14), Math.Max(50, btnLogs.Left - m - gap), Theme.Px(56));
+            settingsLink.Bounds = new Rectangle(btnLogs.Left - gap - settingsLink.Width, btnLogs.Top, settingsLink.Width, bh);
+            header.Bounds = new Rectangle(m, Theme.Px(14), Math.Max(50, settingsLink.Left - m - gap), Theme.Px(56));
 
             int cy = Theme.Px(84), ch = Theme.Px(98);
             int cw = (w - 2 * m - (cards.Length - 1) * gap) / cards.Length;

@@ -311,6 +311,24 @@ namespace Deck
             Window.BringToFront();
         }
 
+        // Opens Settings at a module's own section.
+        public void ShowSettings(string moduleId)
+        {
+            ShowWindow(MainWindow.SettingsId);
+            Window.ScrollSettingsTo(moduleId);
+        }
+
+        // A small "Réglages" button for a module's page, which opens Settings at that module's
+        // section, so nobody has to scroll the Settings page looking for it.
+        public Btn SettingsLink(string moduleId)
+        {
+            Btn b = new Btn(L.T("Réglages"), BtnKind.Ghost);
+            b.Glyph = "\uE713";
+            b.Width = b.PreferredWidth();
+            b.Click += delegate { ShowSettings(moduleId); };
+            return b;
+        }
+
         public void WindowHidden()
         {
             if (FollowsScreens) Rescale(MainScreenScale());

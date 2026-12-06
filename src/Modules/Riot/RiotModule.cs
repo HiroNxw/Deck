@@ -57,7 +57,7 @@ namespace Deck
 
         // ---------- settings ("riot." keys) ----------
         public bool ShowUsernames { get { return app.Cfg.GetBool("riot.ShowUsernames", true); } set { app.Cfg.Set("riot.ShowUsernames", value); } }
-        public bool AskBeforeClosing { get { return app.Cfg.GetBool("riot.AskBeforeClosing", false); } set { app.Cfg.Set("riot.AskBeforeClosing", value); } }
+        public bool AskBeforeClosing { get { return app.Cfg.GetBool("riot.AskBeforeClosing", true); } set { app.Cfg.Set("riot.AskBeforeClosing", value); } }
 
         // The nickname last switched to, marked in the list.
         public string LastAccount { get { return app.Cfg.Get("riot.LastAccount", ""); } set { app.Cfg.Set("riot.LastAccount", value); } }

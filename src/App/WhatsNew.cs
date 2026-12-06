@@ -21,6 +21,14 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.3";
+            s.Lines.Add(L.T("Minuteurs en grand : le bouton Ajouter propose aussi les minuteurs ROB RUN tout prêts, et les cartes prennent toute la largeur."));
+            s.Lines.Add(L.T("Un bouton Réglages sur les pages Réseau, Comptes Riot, Minuteurs et Audio ouvre directement leurs réglages."));
+            s.Lines.Add(L.T("Serveurs League of Legends en un clic pour le ping de jeu ; un minuteur sans nom prend sa durée comme nom."));
+            s.Lines.Add(L.T("Comptes Riot : Deck demande maintenant avant de fermer un jeu en cours (réglable)."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.2";
             s.Lines.Add(L.T("Minuteurs en grand : une carte par minuteur qui remplit la fenêtre, lisible de loin ou sur un second écran. Bouton Grand / Liste en haut à droite."));
             all.Add(s);

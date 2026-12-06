@@ -17,7 +17,7 @@ namespace Deck
         readonly Btn add, widgetRow, addTax, addGrow, addReactor, addFreezer;
         readonly TimerList list = new TimerList();
         readonly TimerBoard board = new TimerBoard();
-        readonly Btn viewList, viewBig, addQuick;
+        readonly Btn viewList, viewBig, addQuick, settingsLink;
         readonly Control bottom = new Control();
         readonly System.Windows.Forms.Timer second = new System.Windows.Forms.Timer();
 
@@ -48,8 +48,9 @@ namespace Deck
             addQuick = new Btn(L.T("Ajouter"), BtnKind.Outline);
             addQuick.Glyph = "\uE710";
             addQuick.Width = addQuick.PreferredWidth();
-            addQuick.Click += delegate { Edit(null, Reminder.Custom); };
-            Controls.Add(viewBig); Controls.Add(viewList); Controls.Add(addQuick); Controls.Add(board);
+            addQuick.Click += delegate { ShowAddMenu(); };
+            settingsLink = app.SettingsLink(module.Id);
+            Controls.Add(viewBig); Controls.Add(viewList); Controls.Add(addQuick); Controls.Add(settingsLink); Controls.Add(board);
 
             actionsLabel = new Txt(L.T("Actions"), Theme.Label, Tone.Dim);
             add = Row(L.T("Ajouter un minuteur"), Reminder.Custom);
@@ -115,6 +116,21 @@ namespace Deck
             board.Invalidate();
         }
 
+        // The large view's "Ajouter": everything the list view's rows offer, in a menu.
+        void ShowAddMenu()
+        {
+            TrayMenu menu = new TrayMenu();
+            menu.Item("\uE710", L.T("Minuteur personnalisé"), delegate { Edit(null, Reminder.Custom); });
+            menu.Label("ROB RUN");
+            menu.Item("\uE710", L.T("Taxe (1 heure)"), delegate { Edit(null, Reminder.Tax); });
+            menu.Item("\uE710", L.T("Drogue (table de culture)"), delegate { Edit(null, Reminder.Grow); });
+            menu.Item("\uE710", L.T("Réacteur (labo)"), delegate { Edit(null, Reminder.Reactor); });
+            menu.Item("\uE710", L.T("Congélateur (labo)"), delegate { Edit(null, Reminder.Freezer); });
+            menu.Separator();
+            menu.Item("\uE718", module.WidgetOn ? L.T("Masquer le compte à rebours flottant") : L.T("Afficher le compte à rebours flottant"), delegate { module.WidgetOn = !module.WidgetOn; });
+            new TrayPopup(menu, Look.For(Theme.Scale)).ShowBelow(addQuick);
+        }
+
         void SetView(bool big)
         {
             if (module.BigView == big) return;
@@ -156,6 +172,7 @@ namespace Deck
             viewList.Location = new Point(right - viewList.Width, top + Theme.Px(20));
             viewBig.Location = new Point(viewList.Left - Theme.Px(2) - viewBig.Width, viewList.Top);
             addQuick.Location = new Point(viewBig.Left - Theme.Px(12) - addQuick.Width, viewList.Top);
+            settingsLink.Location = new Point((big ? addQuick.Left : viewBig.Left) - Theme.Px(8) - settingsLink.Width, viewList.Top);
 
             foreach (Control c in new Control[] { listLabel, list, actionsLabel, add, widgetRow, gameLabel, addTax, addGrow, addReactor, addFreezer, bottom }) c.Visible = !big;
             board.Visible = big;
@@ -492,14 +509,14 @@ namespace Deck
         {
             string n = name.Value.Trim();
             int value;
-            if (n.Length == 0) { error.Set(L.T("Donne un nom au minuteur.")); return; }
             if (n.IndexOf('|') >= 0) { error.Set(L.T("Le nom ne peut pas contenir le caractère |.")); return; }
             if (!int.TryParse(amount.Value.Trim(), out value) || value < 1) { error.Set(L.T("Saisis un nombre entier, 1 ou plus.")); return; }
             long total = (long)value * (hours.Checked ? 60 : 1);
             if (total > TimersModule.MaxMinutes) { error.Set(L.T("Un minuteur ne peut pas dépasser 7 jours.")); return; }
             string combo = hotkey.Combo;
             if (hotkeys != null && combo.Length > 0 && !hotkeys.IsFree(combo, hotkeyId)) { error.Set(L.T("Raccourci déjà pris par Deck ou un autre programme.")); return; }
-            TimerName = n;
+            // No name given: it is named after its length ("Minuteur 45 min").
+            TimerName = n.Length > 0 ? n : L.T("Minuteur") + " " + Reminder.LengthText((int)total);
             Hotkey = combo;
             Minutes = (int)total;
             Mods = TickedMods();

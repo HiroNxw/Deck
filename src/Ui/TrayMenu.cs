@@ -124,6 +124,20 @@ namespace Deck
             Native.SetForegroundWindow(Handle);   // so that clicking anywhere else closes it
         }
 
+        // Opens under a button, its right edge in line with the button's, kept inside the screen.
+        public void ShowBelow(Control anchor)
+        {
+            Rectangle r = anchor.RectangleToScreen(anchor.ClientRectangle);
+            Rectangle area = Screen.FromRectangle(r).WorkingArea;
+            int x = Math.Max(area.Left, Math.Min(r.Right - Width, area.Right - Width));
+            int y = r.Bottom + look.Px(4);
+            if (y + Height > area.Bottom) y = Math.Max(area.Top, r.Top - look.Px(4) - Height);
+            Location = new Point(x, y);
+            Show();
+            Activate();
+            Native.SetForegroundWindow(Handle);
+        }
+
         void Dismiss()
         {
             if (closing) return;

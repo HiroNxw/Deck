@@ -151,9 +151,11 @@ namespace Deck
         public DateTime Next;          // when the running round ends
 
         // "45 min", "1 h", "1 h 30 min"
-        public string Length()
+        public string Length() { return LengthText(Minutes); }
+
+        public static string LengthText(int minutes)
         {
-            int h = Minutes / 60, m = Minutes % 60;
+            int h = minutes / 60, m = minutes % 60;
             return (h > 0 ? h + " h" : "") + (h > 0 && m > 0 ? " " : "") + (m > 0 ? m + " min" : "");
         }
 

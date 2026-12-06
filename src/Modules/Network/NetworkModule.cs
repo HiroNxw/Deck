@@ -15,6 +15,7 @@ namespace Deck
     class NetworkModule : IModule
     {
         DeckApp app;
+        internal DeckApp App { get { return app; } }
         public NetworkSettings Cfg;
         public Engine Engine;
 
@@ -72,14 +73,26 @@ namespace Deck
             });
             // The game server is pinged like the two others, from the next second on. Its address
             // is whatever the game's publisher gives for a ping test; Deck never asks the game.
-            settings.Text(L.T("Serveur de jeu à pinger (vide = aucun)"), Cfg.GameTarget, Theme.Px(150), delegate(string typed)
+            TextInput game = settings.Text(L.T("Serveur de jeu à pinger (vide = aucun)"), Cfg.GameTarget, Theme.Px(150), delegate(string typed)
             {
                 string target = typed.Trim();
                 if (target.Length > 100 || target.IndexOf(' ') >= 0) target = Cfg.GameTarget;   // not an address: keep the old one
                 Cfg.GameTarget = target;
                 return target;
             });
-            settings.Note(L.T("League of Legends : EUW 104.160.141.3  ·  EUNE 104.160.142.3  ·  NA 104.160.131.3"));
+            // One click fills in the address Riot gives for a ping test of each League of Legends region.
+            string[] regions = { "EUW", "EUNE", "NA" }, addresses = { "104.160.141.3", "104.160.142.3", "104.160.131.3" };
+            Control[] chips = new Control[regions.Length];
+            for (int i = 0; i < regions.Length; i++)
+            {
+                string address = addresses[i];
+                Btn chip = new Btn(regions[i], BtnKind.Outline);
+                chip.Height = Theme.Px(30);
+                chip.Width = chip.PreferredWidth();
+                chip.Click += delegate { Cfg.GameTarget = address; game.Value = address; };
+                chips[i] = chip;
+            }
+            settings.Row(L.T("Raccourcis League of Legends"), SettingsBuilder.Group(Theme.Px(6), chips));
             settings.Number(L.T("Pic de lag au-dessus de (ms)"), Cfg.SpikeMs, 20, 2000, delegate(int ms) { Cfg.SpikeMs = ms; Engine.Data.Rebuild(ms); RedrawTray(); });
             settings.Number(L.T("Avertissement au-dessus de (ms)"), Cfg.WarnMs, 5, 1000, delegate(int ms) { Cfg.WarnMs = ms; RedrawTray(); });
             settings.Number(L.T("Conserver les journaux (jours)"), Cfg.KeepDays, 1, 365, delegate(int days) { Cfg.KeepDays = days; });

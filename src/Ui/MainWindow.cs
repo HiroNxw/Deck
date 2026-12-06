@@ -128,6 +128,13 @@ namespace Deck
             }
         }
 
+        // With the Settings page showing: scrolls it to a module's section.
+        public void ScrollSettingsTo(string moduleId)
+        {
+            SettingsPage settings = page as SettingsPage;
+            if (settings != null) settings.ScrollTo(moduleId);
+        }
+
         // For the self check: scrolls the current page to its n-th screenful (0 = top). False when
         // the page doesn't scroll or has no such screenful.
         public bool ScrollPage(int n)
