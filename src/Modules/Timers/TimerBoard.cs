@@ -128,7 +128,7 @@ namespace Deck
 
                 // Top row: dot, name, and the length on the right.
                 Font nameFont = NameFont(c), smallFont = SmallFont(c);
-                Size ns = Measure(g, r.Name, nameFont);
+                Size ns = Measure(g, r.Label, nameFont);
                 int dot = Math.Max(Theme.Px(8), ns.Height / 3), x = c.X + pad;
                 using (SolidBrush b = new SolidBrush(accent)) g.FillEllipse(b, x, c.Y + pad + (ns.Height - dot) / 2, dot, dot);
                 x += dot + Math.Max(Theme.Px(8), dot);
@@ -139,7 +139,7 @@ namespace Deck
                 int detailX = c.Right - pad - ds.Width;
                 bool roomForDetail = detail.Length > 0 && detailX - x > Theme.Px(80);
                 int nameW = (roomForDetail ? detailX - Theme.Px(12) : c.Right - pad) - x;
-                DrawStr(g, r.Name, nameFont, r.On ? Theme.Text : Theme.TextDim, new Rectangle(x, c.Y + pad, Math.Max(10, nameW), ns.Height));
+                DrawStr(g, r.Label, nameFont, r.On ? Theme.Text : Theme.TextDim, new Rectangle(x, c.Y + pad, Math.Max(10, nameW), ns.Height));
                 if (roomForDetail) DrawStr(g, detail, smallFont, Theme.TextDim, detailX, c.Y + pad + (ns.Height - ds.Height) / 2);
 
                 // Bottom row: restart, edit, on/off. Above it, how far the round is.
@@ -194,7 +194,7 @@ namespace Deck
         static int DetailLevel(Graphics g, Reminder r, Rectangle c)
         {
             Font nameFont = NameFont(c), smallFont = SmallFont(c);
-            Size ns = Measure(g, r.Name, nameFont);
+            Size ns = Measure(g, r.Label, nameFont);
             int dot = Math.Max(Theme.Px(8), ns.Height / 3);
             int room = c.Right - Pad(c) - (c.X + Pad(c) + dot + Math.Max(Theme.Px(8), dot)) - ns.Width - Theme.Px(12);
             for (int level = 0; level < NoDetail; level++)

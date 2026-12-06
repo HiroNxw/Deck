@@ -7,6 +7,7 @@ One small tray app for your own tools. It has a sidebar window, a tray icon and 
 | **Network** | Pings your router, the internet and optionally a game server every second, logs it, lists lag spikes and says whether they come from your own network or from beyond it. (The former Lag Monitor.) |
 | **Riot accounts** | Saves your Riot accounts and signs the Riot Client in to one with a click, a tray entry or a keyboard shortcut. With a password, or without one from a saved session. Optional code that encrypts what is saved. |
 | **Timers** | Reminders with a notification card (restart or snooze buttons), a sound, an optional Discord mention, a keyboard shortcut to restart and an optional always-on-top countdown. Ready-made timers for the game ROB RUN. |
+| **ROB RUN** | For the game ROB RUN, from what you type in (nothing is read from the game): calculators for what your plants, your laboratory and your settlements bring in per hour and until the server wipe, a chart of what a settlement purchase costs against what it brings in, and a countdown to the wipe that stops the timers when it comes. The game's figures are in `src\Modules\RobRun\RobRunCalc.cs`, with where they come from. |
 | **Audio** | Lists playback and recording devices and makes one the Windows default with a click or a shortcut. |
 | **Games** | A short list of shortcuts to start games and programs. |
 | **System** | Processor, memory and graphics card load and the graphics card temperature, while its page is open. |
@@ -78,6 +79,7 @@ src\Ui\                  theme, controls, main window, settings page, dialogs
 src\Modules\Network\     the lag monitor
 src\Modules\Riot\        the account switcher
 src\Modules\Timers\      reminders
+src\Modules\RobRun\      calculators and server wipe countdown for ROB RUN
 src\Modules\Audio\       the audio device switcher
 src\Modules\Launcher\    the game shortcuts
 src\Modules\Stats\       system load

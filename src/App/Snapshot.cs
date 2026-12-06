@@ -85,8 +85,20 @@ namespace Deck
 
             TimersModule timers = app.Module<TimersModule>();
             CheckTimers(timers, folder);
+            Check(folder, "robrun-check.txt", delegate { return RobRunModule.SelfCheck(app); });
+            // For the pictures: a server 1 day 19 hours old, three settlements and one more to buy.
+            RobRunModule robrun = app.Module<RobRunModule>();
+            robrun.SetServerAge(new TimeSpan(1, 19, 0, 0));
+            robrun.SetOwned(1, 3);
+            robrun.SetBuying(1, 1);
+            foreach (int rarity in new int[] { 0, 1, 2 })
+            {
+                robrun.SetBushes(rarity, new int[] { 12, 6, 2 }[rarity]);
+                robrun.SetCrystals(rarity, new int[] { 5, 3, 1 }[rarity]);
+                robrun.SetReactors(rarity, new int[] { 1, 1, 0 }[rarity]);
+            }
             timers.Add("Minuteur taxe", RobRun.TaxMinutes, Reminder.Tax, 0, false);
-            timers.Add("Minuteur drogue", RobRun.GrowMinutes(7), Reminder.Grow, 7, false);
+            timers.Add("Minuteur drogue", RobRun.GrowMinutes(7), Reminder.Grow, 7, false, "", 3);
             timers.Add(RobRun.DefaultName(Reminder.Reactor), RobRun.Minutes(Reminder.Reactor, 2 | 8), Reminder.Reactor, 2 | 8, false);
             timers.Add(RobRun.DefaultName(Reminder.Freezer), RobRun.Minutes(Reminder.Freezer, 3), Reminder.Freezer, 3, false);
 
@@ -123,6 +135,27 @@ namespace Deck
                         timers.Items[0].Ready = false;
                         app.Window.AttentionChanged();
                     }
+                    // The ROB RUN page: each calculator, then the settlements with nothing to buy,
+                    // with a level 1 and a level 3 purchase, and with one too late to pay off.
+                    foreach (string tab in new string[] { "lab", "settlements", "wipe" })
+                    {
+                        robrun.Tab = tab;
+                        Page(app, robrun.Id, folder, look[0] + "-" + tab);
+                    }
+                    robrun.Tab = "settlements";
+                    robrun.SetBuying(1, 0);
+                    Page(app, robrun.Id, folder, look[0] + "-nothing");
+                    robrun.SetBuying(0, 2);
+                    robrun.SetBuying(2, 1);
+                    Page(app, robrun.Id, folder, look[0] + "-levels");
+                    robrun.SetBuying(0, 0);
+                    robrun.SetBuying(2, 0);
+                    robrun.SetServerAge(new TimeSpan(6, 20, 0, 0));
+                    robrun.SetBuying(1, 2);
+                    Page(app, robrun.Id, folder, look[0] + "-late");
+                    robrun.SetServerAge(new TimeSpan(1, 19, 0, 0));
+                    robrun.SetBuying(1, 1);
+                    robrun.Tab = "plants";
                     Page(app, MainWindow.SettingsId, folder, look[0]);
                     using (TrayPopup popup = app.BuildTrayPopup())
                     {

@@ -21,6 +21,14 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.6";
+            s.Lines.Add(L.T("Nouvelle page ROB RUN : des calculateurs pour les plantes, le labo et les colonies. Tu indiques ce que tu as, Deck donne ce que ça rapporte par heure et d'ici le wipe."));
+            s.Lines.Add(L.T("Colonies de niveau 1, 2 et 3 : prix, temps pour rentabiliser un achat et gain au wipe, avec la courbe dépense contre gains."));
+            s.Lines.Add(L.T("Compte à rebours du wipe à partir de l'âge du serveur. Au wipe, tous les minuteurs s'arrêtent."));
+            s.Lines.Add(L.T("Un minuteur peut compter pour plusieurs (trois tables de culture : affiché ×3)."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.5";
             s.Lines.Add(L.T("La fenêtre revient là où tu l'avais laissée (écran, place et taille), même après un redémarrage."));
             s.Lines.Add(L.T("Minuteurs en grand : l'heure de fin sur chaque carte, et « Clique pour relancer » quand c'est prêt."));

@@ -115,6 +115,7 @@ namespace Deck
             Modules.Add(new NetworkModule());
             Modules.Add(new RiotModule(snapshot ? "DeckSnapshot:" : RiotModule.CredentialPrefix));
             Modules.Add(new TimersModule());
+            Modules.Add(new RobRunModule());
             Modules.Add(new AudioModule());
             Modules.Add(new LauncherModule());
             Modules.Add(new StatsModule());

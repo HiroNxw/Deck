@@ -148,8 +148,8 @@ namespace Deck
             {
                 if (dialog.ShowOver(app.Window) != DialogResult.OK) return;
                 if (dialog.Removed) module.Remove(timer);
-                else if (timer == null) module.Add(dialog.TimerName, dialog.Minutes, kind, dialog.Mods, dialog.Repeat, dialog.Hotkey);
-                else module.Update(timer, dialog.TimerName, dialog.Minutes, dialog.Mods, dialog.Repeat, dialog.Hotkey);
+                else if (timer == null) module.Add(dialog.TimerName, dialog.Minutes, kind, dialog.Mods, dialog.Repeat, dialog.Hotkey, dialog.Count);
+                else module.Update(timer, dialog.TimerName, dialog.Minutes, dialog.Mods, dialog.Repeat, dialog.Hotkey, dialog.Count);
             }
         }
 
@@ -330,9 +330,9 @@ namespace Deck
                 Switch.Draw(g, PartRect(i, Toggle), r.On);
 
                 int x = pad + Theme.Px(24), right = leftX - Theme.Px(12);
-                Size ns = Measure(g, r.Name, Theme.BodyBold);
+                Size ns = Measure(g, r.Label, Theme.BodyBold);
                 int nameW = Math.Min(ns.Width, right - x);
-                DrawStr(g, r.Name, Theme.BodyBold, r.On ? Theme.Text : Theme.TextDim, new Rectangle(x, top + (RowH - ns.Height) / 2 - 1, nameW, ns.Height));
+                DrawStr(g, r.Label, Theme.BodyBold, r.On ? Theme.Text : Theme.TextDim, new Rectangle(x, top + (RowH - ns.Height) / 2 - 1, nameW, ns.Height));
                 x += nameW + Theme.Px(10);
                 if (right - x > Theme.Px(30))
                 {
@@ -349,7 +349,7 @@ namespace Deck
     // them works out the minutes.
     class TimerDialog : DialogForm
     {
-        readonly TextInput name, amount;
+        readonly TextInput name, amount, count;
         readonly Btn minutes, hours;
         readonly Btn[] mods;
         readonly string kind;
@@ -361,7 +361,7 @@ namespace Deck
 
         // What was entered, once the dialog closed with OK.
         public string TimerName = "", Hotkey = "";
-        public int Minutes, Mods;
+        public int Minutes, Mods, Count = 1;
         public bool Repeat, Removed;
 
         public TimerDialog(Reminder editing, string kind) : this(editing, kind, null, "") { }
@@ -427,7 +427,17 @@ namespace Deck
             minutes.Click += delegate { SetUnit(false); };
             hours.Click += delegate { SetUnit(true); };
             Controls.Add(minutes); Controls.Add(hours);
-            y = amount.Bottom + Theme.Px(16);
+            y = amount.Bottom + Theme.Px(14);
+
+            // Several of the same thing on one clock (three grow tables started together).
+            Txt countLabel = new Txt(L.T("Combien en même temps (affiché ×3)"), Theme.Body, Tone.Normal);
+            count = new TextInput(Theme.Px(60));
+            count.Box.MaxLength = 2;
+            count.Value = (editing != null ? editing.Count : 1).ToString();
+            countLabel.Location = new Point(m, y + (count.Height - countLabel.Height) / 2);
+            count.Location = new Point(width - m - count.Width, y);
+            Controls.Add(countLabel); Controls.Add(count);
+            y = count.Bottom + Theme.Px(14);
 
             Txt repeatLabel = new Txt(L.T("Relancer automatiquement"), Theme.Body, Tone.Normal);
             repeat = new Switch(false);
@@ -525,6 +535,9 @@ namespace Deck
             int value;
             if (n.IndexOf('|') >= 0) { error.Set(L.T("Le nom ne peut pas contenir le caractère |.")); return; }
             if (!int.TryParse(amount.Value.Trim(), out value) || value < 1) { error.Set(L.T("Saisis un nombre entier, 1 ou plus.")); return; }
+            int howMany;
+            if (count.Value.Trim().Length == 0) howMany = 1;
+            else if (!int.TryParse(count.Value.Trim(), out howMany) || howMany < 1) { error.Set(L.T("Le nombre doit être un entier, 1 ou plus.")); return; }
             long total = (long)value * (hours.Checked ? 60 : 1);
             if (total > TimersModule.MaxMinutes) { error.Set(L.T("Un minuteur ne peut pas dépasser 7 jours.")); return; }
             string combo = hotkey.Combo;
@@ -532,6 +545,7 @@ namespace Deck
             // No name given: it is named after its length ("Minuteur 45 min").
             TimerName = n.Length > 0 ? n : L.T("Minuteur") + " " + Reminder.LengthText((int)total);
             Hotkey = combo;
+            Count = howMany;
             Minutes = (int)total;
             Mods = TickedMods();
             Repeat = repeat.Checked;

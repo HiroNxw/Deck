@@ -65,7 +65,7 @@ namespace Deck
 
         // ---------- export and import ----------
 
-        static readonly string[] Owners = { "app.", "network.", "riot.", "timers.", "audio.", "launcher.", "stats." };
+        static readonly string[] Owners = { "app.", "network.", "riot.", "timers.", "robrun.", "audio.", "launcher.", "stats." };
 
         // Whether a setting goes into an export and is accepted from one. Left out: anything
         // that names an account or is tied to this PC's saved passwords, the Discord address

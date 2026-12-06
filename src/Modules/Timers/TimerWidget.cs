@@ -136,7 +136,7 @@ namespace Deck
             rows.Clear();
             foreach (Reminder r in module.Items) if (r.On) rows.Add(r);
             int name = 0;
-            foreach (Reminder r in rows) name = Math.Max(name, Canvas.Measure(r.Name, look.Body).Width);
+            foreach (Reminder r in rows) name = Math.Max(name, Canvas.Measure(r.Label, look.Body).Width);
             name = Math.Min(name, look.Px(180));
             int width = Pad + look.Px(7) + look.Px(9) + name + look.Px(14) + TimeWidth() + Pad;
             ClientSize = new Size(Math.Max(width, look.Px(150)), 2 * Edge + Math.Max(1, rows.Count) * RowH);
@@ -227,8 +227,8 @@ namespace Deck
                 Canvas.DrawStr(g, left, look.BodyBold, r.Ready ? Theme.Yellow : Theme.Text, timeX, top + (RowH - ls.Height) / 2 - 1);
 
                 int x = Pad + d + look.Px(9), right = ClientSize.Width - Pad - timeW - look.Px(10);
-                Size ns = Canvas.Measure(g, r.Name, look.Body);
-                Canvas.DrawStr(g, r.Name, look.Body, Theme.TextDim, new Rectangle(x, top + (RowH - ns.Height) / 2 - 1, Math.Max(10, right - x), ns.Height));
+                Size ns = Canvas.Measure(g, r.Label, look.Body);
+                Canvas.DrawStr(g, r.Label, look.Body, Theme.TextDim, new Rectangle(x, top + (RowH - ns.Height) / 2 - 1, Math.Max(10, right - x), ns.Height));
             }
         }
     }
