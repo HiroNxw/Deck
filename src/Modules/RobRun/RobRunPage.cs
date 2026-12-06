@@ -126,9 +126,9 @@ namespace Deck
             if (title == null || tabs == null || bottom == null || Parent == null || Width < Theme.Px(300)) return;
             int m = Theme.Px(24), w = ClientSize.Width, top = AutoScrollPosition.Y;
             title.Location = new Point(m, top + Theme.Px(22));
-            subtitle.Location = new Point(m, title.Bottom + Theme.Px(4));
             settingsLink.Location = new Point(w - m - settingsLink.Width, top + Theme.Px(20));
             wipeChip.Location = new Point(settingsLink.Left - Theme.Px(8) - wipeChip.Width, settingsLink.Top);
+            PageHead.PlaceSubtitle(title, subtitle, m, wipeChip, settingsLink);
 
             int y = subtitle.Bottom + Theme.Px(18), x = m;
             foreach (Btn b in tabButtons)
@@ -371,17 +371,16 @@ namespace Deck
         }
     }
 
-    // Plants: how many bushes of each rarity, and what their harvests bring.
+    // Plants: how many bushes of each rarity and which upgrades the tables have, and what the
+    // harvests bring. The time a harvest takes is the game's, from the upgrades: it is not typed.
     class PlantsTab : RobRunTab
     {
         readonly DotText[] names;
         readonly CountBox[] bushes = new CountBox[3];
-        readonly Txt bagsCaption, cycleCaption, cycleUnit;
-        readonly Btn[] bags = new Btn[3];
-        readonly TextInput cycle;
+        readonly Txt upgradesCaption;
+        readonly Btn[] upgrades;
         readonly StatCard cHarvest, cHour, cWipe, cSell;
         readonly StatCard[] tiles;
-        bool filling;
 
         public PlantsTab(RobRunModule module) : base(module)
         {
@@ -393,76 +392,66 @@ namespace Deck
                 bushes[i] = Put(new CountBox(999));
                 bushes[i].Changed += delegate(int count) { module.SetBushes(rarity, count); };
             }
-            bagsCaption = Caption(L.T("Sacs par plante à chaque récolte"));
-            for (int i = 0; i < bags.Length; i++)
+            upgradesCaption = Caption(L.T("Améliorations des tables"));
+            string[] labels = RobRun.Options(Reminder.Grow);
+            upgrades = new Btn[labels.Length];
+            for (int i = 0; i < labels.Length; i++)
             {
-                int count = RobRunCalc.MinBags + i;
-                bags[i] = Put(new Btn(count.ToString(), BtnKind.Ghost));
-                bags[i].Width = Theme.Px(40);
-                bags[i].Click += delegate { module.Bags = count; };
+                int bit = 1 << i;
+                upgrades[i] = Put(new Btn(labels[i], BtnKind.Outline));
+                upgrades[i].Width = upgrades[i].PreferredWidth();
+                upgrades[i].Click += delegate { module.GrowMods = module.GrowMods ^ bit; };
             }
-            cycleCaption = Caption(L.T("Durée d'une pousse"));
-            cycle = Put(new TextInput(Theme.Px(64)));
-            cycle.Box.MaxLength = 4;
-            cycle.Box.TextAlign = HorizontalAlignment.Center;
-            cycle.Box.TextChanged += delegate
-            {
-                int minutes;
-                if (!filling && int.TryParse(cycle.Value.Trim(), out minutes) && minutes >= 1 && minutes != module.GrowMinutes) module.GrowMinutes = minutes;
-            };
-            cycle.Box.LostFocus += delegate { ShowFigures(); };
-            cycleUnit = Put(new Txt("min", Theme.Body, Tone.Dim));
             tiles = new StatCard[] {
-                cHarvest = Put(new StatCard(L.T("Par récolte"))), cHour = Put(new StatCard(L.T("Par heure"))),
+                cHarvest = Put(new StatCard(L.T("Par récolte, à 3 sacs par plante"))), cHour = Put(new StatCard(L.T("Par heure"))),
                 cWipe = Put(new StatCard(L.T("D'ici le wipe"))), cSell = Put(new StatCard(L.T("Si tu vends les plantes"))) };
         }
 
         public override void ShowFigures()
         {
             int[] have = module.Bushes;
-            int each = module.Bags, minutes = module.GrowMinutes, n = module.Notoriety, count = have[0] + have[1] + have[2];
+            int mods = module.GrowMods, minutes = module.GrowMinutes, n = module.Notoriety, count = have[0] + have[1] + have[2];
             for (int i = 0; i < 3; i++) bushes[i].Show(have[i]);
-            for (int i = 0; i < bags.Length; i++) bags[i].SetChecked(RobRunCalc.MinBags + i == each);
-            if (!cycle.Box.Focused)
-            {
-                filling = true;
-                if (cycle.Value != minutes.ToString()) cycle.Value = minutes.ToString();
-                filling = false;
-            }
+            for (int i = 0; i < upgrades.Length; i++) upgrades[i].SetChecked((mods & (1 << i)) != 0);
 
-            double harvest = RobRunCalc.Harvest(have, each, n), hourly = harvest * 60.0 / minutes, left = HoursLeft;
+            double harvest = RobRunCalc.Harvest(have, RobRunCalc.UsualBags, n), hourly = harvest * 60.0 / minutes, left = HoursLeft;
             cHarvest.Set(RobRunCalc.Money(harvest), "", L.T("de ") + RobRunCalc.Money(RobRunCalc.Harvest(have, RobRunCalc.MinBags, n)) + L.T(" à ") + RobRunCalc.Money(RobRunCalc.Harvest(have, RobRunCalc.MaxBags, n)), Theme.Text);
             cHour.Set(RobRunCalc.Money(hourly), "/h", L.T("une récolte toutes les ") + minutes + " min", Theme.Text);
             if (left >= 0) cWipe.Set(RobRunCalc.Money(hourly * left), "", L.T("en récoltant à chaque fois"), Theme.Text);
             else cWipe.Set("–", "", L.T("âge du serveur inconnu"), Theme.Text);
             cSell.Set(RobRunCalc.Money(RobRunCalc.BushesSold(have, n)), "", count + " " + (count > 1 ? L.T("plantes mûres, au Smuggler") : L.T("plante mûre, au Smuggler")), Theme.Text);
             Note(L.T("Un sac au Fence : ") + Three(RobRunCalc.BagPrice, true, n) + Bonus(RobRunCalc.FenceBonus[n - 1], n)
-                + L.T(". Une plante donne 2 à 4 sacs et repousse toute seule ; une table en porte 6, une salle 36."));
+                + L.T(". Une plante donne 2 à 4 sacs (3 en moyenne) et repousse toute seule ; une table en porte 6, une salle 36. La durée d'une pousse est celle du jeu : 1 h, moins les améliorations."));
         }
 
         public override int Arrange(int width, int room)
         {
-            int col = Theme.Px(150), x = 0;
+            int col = Theme.Px(140), x = 0;
             for (int i = 0; i < 3; i++)
             {
                 names[i].Location = new Point(x, 0);
                 bushes[i].Location = new Point(x, names[i].Bottom + Theme.Px(6));
                 x += col;
             }
-            x += Theme.Px(14);
-            bagsCaption.Location = new Point(x, 0);
-            int bx = x;
-            foreach (Btn b in bags)
+            x += Theme.Px(10);
+            int needed = -Theme.Px(6), rowBottom = bushes[0].Bottom;
+            foreach (Btn b in upgrades) needed += b.Width + Theme.Px(6);
+            int captionY = 0, buttonY = bushes[0].Top + (bushes[0].Height - upgrades[0].Height) / 2;
+            if (x + needed > width)
             {
-                b.Location = new Point(bx, bushes[0].Top + (bushes[0].Height - b.Height) / 2);
-                bx = b.Right + Theme.Px(2);
+                // Not enough room beside the counts: the upgrades get the next row.
+                x = 0;
+                captionY = bushes[0].Bottom + Theme.Px(14);
+                buttonY = captionY + upgradesCaption.Height + Theme.Px(6);
+                rowBottom = buttonY + upgrades[0].Height;
             }
-            x = Math.Max(bx, bagsCaption.Right) + Theme.Px(28);
-            cycleCaption.Location = new Point(x, 0);
-            cycle.Location = new Point(x, bushes[0].Top);
-            cycleUnit.Location = new Point(cycle.Right + Theme.Px(6), cycle.Top + (cycle.Height - cycleUnit.Height) / 2);
-
-            int y = bushes[0].Bottom + Theme.Px(20);
+            upgradesCaption.Location = new Point(x, captionY);
+            foreach (Btn b in upgrades)
+            {
+                b.Location = new Point(x, buttonY);
+                x = b.Right + Theme.Px(6);
+            }
+            int y = rowBottom + Theme.Px(20);
             Tiles(tiles, y, width);
             return PlaceNote(y + TileHeight + Theme.Px(12), width);
         }
@@ -574,7 +563,7 @@ namespace Deck
 
         public SettlementsTab(RobRunModule module) : base(module)
         {
-            heads = new Txt[] { Caption(L.T("Tu en as")), Caption(L.T("À acheter")), Caption(L.T("Recherche (une seule fois)")), Caption(L.T("Prix du titre")), Caption(L.T("Revenu par heure, chacune")) };
+            heads = new Txt[] { Caption(L.T("Tu en as")), Caption(L.T("À acheter")), Caption(L.T("Recherche (une fois)")), Caption(L.T("Prix du titre")), Caption(L.T("Revenu/h, chacune")) };
             levels = new Txt[] { Put(new Txt(L.T("Niveau 1"), Theme.Body, Tone.Normal)), Put(new Txt(L.T("Niveau 2"), Theme.Body, Tone.Normal)), Put(new Txt(L.T("Niveau 3"), Theme.Body, Tone.Normal)) };
             for (int i = 0; i < 3; i++)
             {
@@ -593,7 +582,7 @@ namespace Deck
             collectsCaption = Put(new Txt(L.T("Collectes par jour"), Theme.Body, Tone.Normal));
             collects = Put(new CountBox(24));
             collects.Changed += delegate(int count) { module.CollectsADay = count; };
-            collectsNote = Caption(L.T("La taxe arrive environ une fois par heure et ne s'accumule pas : une heure sans collecte ne rapporte rien."));
+            collectsNote = Caption(L.T("La taxe ne s'accumule pas : une heure sans collecte ne rapporte rien."));
             tiles = new StatCard[] {
                 cIncome = Put(new StatCard(L.T("Revenu actuel"))), cUntil = Put(new StatCard(L.T("D'ici le wipe"))), cCost = Put(new StatCard(L.T("Prix de l'achat"))),
                 cPayback = Put(new StatCard(L.T("Rentabilisé en"))), cNet = Put(new StatCard(L.T("Gain net au wipe"))) };
@@ -614,7 +603,7 @@ namespace Deck
             }
             int perDay = module.CollectsADay;
             collects.Show(perDay);
-            string pace = perDay >= 24 ? L.T("en collectant chaque heure") : perDay + L.T(" collectes par jour");
+            string pace = perDay >= 24 ? L.T("une collecte par heure") : perDay + L.T(" collectes par jour");
             DateTime now = DateTime.Now;
             double left = HoursLeft, have = module.OwnedHourly, gain = module.BuyingHourly, cost = module.BuyingCost;
             int more = module.BuyingCount;
@@ -629,7 +618,7 @@ namespace Deck
             if (known && payback >= 0)
             {
                 double net = gain * left - cost;
-                cNet.Set((net >= 0 ? "+" : "") + RobRunCalc.Money(net), "", net >= 0 ? L.T("rentable jusqu'à ") + RobRunCalc.ShortDay(module.Wipe.AddHours(-payback), now) : L.T("trop tard pour le rentabiliser"), net >= 0 ? Theme.Green : Theme.Red);
+                cNet.Set((net >= 0 ? "+" : "") + RobRunCalc.Money(net), "", net >= 0 ? L.T("limite : ") + RobRunCalc.ShortDay(module.Wipe.AddHours(-payback), now) : L.T("trop tard pour ce wipe"), net >= 0 ? Theme.Green : Theme.Red);
             }
             else cNet.Set("–", "", known ? L.T("rien à acheter") : L.T("âge du serveur inconnu"), Theme.Text);
             chart.Set(known ? Math.Max(1, left) : 48, known, more, cost, gain, have);
@@ -758,9 +747,10 @@ namespace Deck
                 + (warn > 0 ? L.T(" Tu es prévenu ") + RobRunCalc.Span(TimeSpan.FromMinutes(warn)) + L.T(" avant, ici et sur Discord si un webhook est réglé.") : ""));
         }
 
-        public override int Arrange(int width, int room)
+        // Places the tiles at this width and the boxes beside them; returns where the row ends.
+        int Place(int cw)
         {
-            int gap = Theme.Px(10), cw = Theme.Px(210);
+            int gap = Theme.Px(10);
             cWipe.Bounds = new Rectangle(0, 0, cw, TileHeight);
             cAge.Bounds = new Rectangle(cWipe.Right + gap, 0, cw, TileHeight);
             int x = cAge.Right + Theme.Px(26);
@@ -775,6 +765,15 @@ namespace Deck
             saveAge.Location = new Point(bx + Theme.Px(2), by + (days.Height - saveAge.Height) / 2);
             wiped.Location = new Point(x, days.Bottom + Theme.Px(10));
             ageError.Location = new Point(wiped.Right + Theme.Px(12), wiped.Top + (wiped.Height - ageError.Height) / 2);
+            return saveAge.Right;
+        }
+
+        public override int Arrange(int width, int room)
+        {
+            // The two tiles give up some of their width when the boxes beside them need it.
+            int tile = Theme.Px(210);
+            int right = Place(tile);
+            if (right > width) Place(Math.Max(Theme.Px(150), tile - (right - width + 1) / 2 - 1));
             return PlaceNote(TileHeight + Theme.Px(14), width);
         }
     }

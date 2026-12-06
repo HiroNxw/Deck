@@ -337,9 +337,9 @@ namespace Deck
             cWorst.Set(any ? st.Worst.ToString(inv) : "–", any ? "ms" : "",
                 any ? L.T("à ") + new DateTime(st.WorstAt).ToString("HH:mm:ss") : period, any ? PingLook.Of(st.Worst, cfg) : Theme.Text);
             cSpikes.Set(st.Events.ToString(inv), "",
-                st.Events > 0 ? st.EventSeconds + L.T(" s de lag  ·  ") + period : period, st.Events > 0 ? Theme.Red : Theme.Green);
+                st.Events > 0 ? st.EventSeconds + L.T(" s de lag") : period, st.Events > 0 ? Theme.Red : Theme.Green);
             double loss = st.Count > 0 ? 100.0 * st.Lost / st.Count : 0;
-            cLoss.Set(loss.ToString(loss < 10 ? "0.0" : "0"), "%", st.Lost + (st.Lost > 1 ? L.T(" pings perdus sur ") : L.T(" ping perdu sur ")) + st.Count, st.Lost > 0 ? Theme.Red : Theme.Green);
+            cLoss.Set(loss.ToString(loss < 10 ? "0.0" : "0"), "%", st.Lost + (st.Lost > 1 ? L.T(" perdus sur ") : L.T(" perdu sur ")) + st.Count, st.Lost > 0 ? Theme.Red : Theme.Green);
         }
 
         static DataPoint Gap(double x)

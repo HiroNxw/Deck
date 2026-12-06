@@ -173,6 +173,8 @@ namespace Deck
             viewBig.Location = new Point(viewList.Left - Theme.Px(2) - viewBig.Width, viewList.Top);
             addQuick.Location = new Point(viewBig.Left - Theme.Px(12) - addQuick.Width, viewList.Top);
             settingsLink.Location = new Point((big ? addQuick.Left : viewBig.Left) - Theme.Px(8) - settingsLink.Width, viewList.Top);
+            addQuick.Visible = big;
+            PageHead.PlaceSubtitle(title, subtitle, m, settingsLink, addQuick, viewBig, viewList);
 
             foreach (Control c in new Control[] { listLabel, list, actionsLabel, add, widgetRow, gameLabel, addTax, addGrow, addReactor, addFreezer, bottom }) c.Visible = !big;
             board.Visible = big;
@@ -351,6 +353,7 @@ namespace Deck
     {
         readonly TextInput name, amount, count;
         readonly Btn minutes, hours;
+        readonly Txt fixedLength;
         readonly Btn[] mods;
         readonly string kind;
         readonly Switch repeat;
@@ -427,6 +430,14 @@ namespace Deck
             minutes.Click += delegate { SetUnit(false); };
             hours.Click += delegate { SetUnit(true); };
             Controls.Add(minutes); Controls.Add(hours);
+            // A ready-made timer's length is the game's, worked out from the choices above: it is
+            // shown, not typed. Only a custom timer has a length to enter.
+            fixedLength = new Txt("", Theme.BodyBold, Tone.Normal);
+            fixedLength.Location = new Point(m, y + (amount.Height - fixedLength.Height) / 2);
+            Controls.Add(fixedLength);
+            bool typed = kind == Reminder.Custom;
+            amount.Visible = typed; minutes.Visible = typed; hours.Visible = typed;
+            fixedLength.Visible = !typed;
             y = amount.Bottom + Theme.Px(14);
 
             // Several of the same thing on one clock (three grow tables started together).
@@ -462,7 +473,7 @@ namespace Deck
 
             // Starting values: the timer being edited, or the defaults for its kind.
             int startMods = editing != null ? editing.Mods : RobRun.DefaultMods(kind);
-            int startMinutes = editing != null ? editing.Minutes : kind == Reminder.Custom ? 60 : RobRun.Minutes(kind, startMods);
+            int startMinutes = kind != Reminder.Custom ? RobRun.Minutes(kind, startMods) : editing != null ? editing.Minutes : 60;
             name.Value = editing != null ? editing.Name : RobRun.DefaultName(kind);
             if (kind == Reminder.Custom) name.Placeholder = L.T("Rappel de quoi\u00a0?");
             repeat.Checked = editing != null ? editing.Repeat : kind == Reminder.Custom;
@@ -521,6 +532,8 @@ namespace Deck
             bool inHours = total % 60 == 0;
             amount.Value = (inHours ? total / 60 : total).ToString();
             SetUnit(inHours);
+            fixedLength.Set(Reminder.LengthText(total), Tone.Normal);
+            fixedLength.Fit();
         }
 
         void SetUnit(bool inHours)
@@ -534,11 +547,12 @@ namespace Deck
             string n = name.Value.Trim();
             int value;
             if (n.IndexOf('|') >= 0) { error.Set(L.T("Le nom ne peut pas contenir le caractère |.")); return; }
-            if (!int.TryParse(amount.Value.Trim(), out value) || value < 1) { error.Set(L.T("Saisis un nombre entier, 1 ou plus.")); return; }
+            if (kind != Reminder.Custom) value = RobRun.Minutes(kind, TickedMods());
+            else if (!int.TryParse(amount.Value.Trim(), out value) || value < 1) { error.Set(L.T("Saisis un nombre entier, 1 ou plus.")); return; }
             int howMany;
             if (count.Value.Trim().Length == 0) howMany = 1;
             else if (!int.TryParse(count.Value.Trim(), out howMany) || howMany < 1) { error.Set(L.T("Le nombre doit être un entier, 1 ou plus.")); return; }
-            long total = (long)value * (hours.Checked ? 60 : 1);
+            long total = kind != Reminder.Custom ? value : (long)value * (hours.Checked ? 60 : 1);
             if (total > TimersModule.MaxMinutes) { error.Set(L.T("Un minuteur ne peut pas dépasser 7 jours.")); return; }
             string combo = hotkey.Combo;
             if (hotkeys != null && combo.Length > 0 && !hotkeys.IsFree(combo, hotkeyId)) { error.Set(L.T("Raccourci déjà pris par Deck ou un autre programme.")); return; }

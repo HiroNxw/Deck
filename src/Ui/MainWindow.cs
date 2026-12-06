@@ -271,6 +271,19 @@ namespace Deck
 
         FormWindowState lastState = FormWindowState.Normal;
 
+        // In the self check the window is only there to be pictured: it stays in the background.
+        protected override bool ShowWithoutActivation { get { return Snapshot.Quiet; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams p = base.CreateParams;
+                if (Snapshot.Quiet) p.ExStyle |= 0x08000000 | 0x80;   // never activated, and not in Alt+Tab
+                return p;
+            }
+        }
+
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);

@@ -170,23 +170,23 @@ namespace Deck
         public int[] Bushes { get { return new int[] { Number("Bush.0", 6, 999), Number("Bush.1", 0, 999), Number("Bush.2", 0, 999) }; } }
         public void SetBushes(int rarity, int count) { SetNumber("Bush." + rarity, count, 999); }
 
-        // Bags counted for each bush at a harvest (the game gives 2 to 4).
-        public int Bags { get { return Math.Max(RobRunCalc.MinBags, Number("Bags", 3, RobRunCalc.MaxBags)); } set { SetNumber("Bags", Math.Max(RobRunCalc.MinBags, value), RobRunCalc.MaxBags); } }
-
-        // Minutes from one harvest to the next. Until the user sets it: the length of their grow
-        // table timer when they have one, else a bare table's hour.
-        public int GrowMinutes
+        // The upgrades on the grow tables (bit 0 Fan, 1 Water Pump, 2 UV Lamp), which set how long
+        // a harvest takes. Until the user picks them here: those of their grow table timer.
+        public int GrowMods
         {
             get
             {
-                int saved = Number("GrowMinutes", 0, TimersModule.MaxMinutes);
-                if (saved > 0) return saved;
+                int saved = app.Cfg.GetInt("robrun.GrowMods", -1, -1, 7);
+                if (saved >= 0) return saved;
                 TimersModule timers = app.Module<TimersModule>();
-                if (timers != null) foreach (Reminder r in timers.Items) if (r.Kind == Reminder.Grow) return r.Minutes;
-                return RobRun.GrowBaseMinutes;
+                if (timers != null) foreach (Reminder r in timers.Items) if (r.Kind == Reminder.Grow) return r.Mods & 7;
+                return 0;
             }
-            set { SetNumber("GrowMinutes", Math.Max(1, value), TimersModule.MaxMinutes); }
+            set { app.Cfg.Set("robrun.GrowMods", value & 7); Raise(); }
         }
+
+        // Minutes from one harvest to the next, as the grow table timer counts them.
+        public int GrowMinutes { get { return RobRun.GrowMinutes(GrowMods); } }
 
         // Hard crystals waiting to be sold, by rarity.
         public int[] Crystals { get { return new int[] { Number("Crystal.0", 0, 9999), Number("Crystal.1", 0, 9999), Number("Crystal.2", 0, 9999) }; } }
@@ -246,6 +246,14 @@ namespace Deck
                 + ok(RobRunCalc.Harvest(room, 3, 1) == 432000 && RobRunCalc.Harvest(room, 3, 5) == 648000 && RobRunCalc.Harvest(room, 2, 1) == 288000 && RobRunCalc.Harvest(room, 4, 1) == 576000));
             t.AppendLine("12 green, 6 purple, 2 gold at 3 bags: " + RobRunCalc.Harvest(mixed, 3, 1).ToString(inv) + " (expected 300000), sold as bushes " + RobRunCalc.BushesSold(mixed, 1).ToString(inv) + " (expected 750000): "
                 + ok(RobRunCalc.Harvest(mixed, 3, 1) == 300000 && RobRunCalc.BushesSold(mixed, 1) == 750000 && RobRunCalc.BushesSold(mixed, 5) == 937500));
+            RobRunModule plants = app.Module<RobRunModule>();
+            int bare = plants.GrowMinutes;
+            plants.GrowMods = 3;
+            int fanAndPump = plants.GrowMinutes;
+            plants.GrowMods = 7;
+            int allThree = plants.GrowMinutes;
+            app.Cfg.Remove("robrun.GrowMods");
+            t.AppendLine("grow time from the table upgrades: none " + bare + " min, fan and pump " + fanAndPump + ", all three " + allThree + ": " + ok(bare == 60 && fanAndPump == 45 && allThree == 30 && plants.GrowMods == 0));
             // Laboratory.
             int[] stock = { 5, 3, 1 }, none = { 0, 0, 0 }, oneOfEach = { 1, 1, 1 };
             t.AppendLine("5 green, 3 purple, 1 gold crystal: " + RobRunCalc.CrystalsSold(stock, 1).ToString(inv) + " (expected 360000), at notoriety 5 " + RobRunCalc.CrystalsSold(stock, 5).ToString(inv) + " (expected 450000): "

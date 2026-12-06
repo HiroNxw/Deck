@@ -21,6 +21,12 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.7";
+            s.Lines.Add(L.T("Minuteurs ROB RUN : la durée vient des améliorations choisies, elle ne se saisit plus à la main."));
+            s.Lines.Add(L.T("Page ROB RUN, plantes : tu choisis les améliorations des tables et la durée de pousse suit ; les sacs sont comptés à 3 par plante, la moyenne."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.6";
             s.Lines.Add(L.T("Nouvelle page ROB RUN : des calculateurs pour les plantes, le labo et les colonies. Tu indiques ce que tu as, Deck donne ce que ça rapporte par heure et d'ici le wipe."));
             s.Lines.Add(L.T("Colonies de niveau 1, 2 et 3 : prix, temps pour rentabiliser un achat et gain au wipe, avec la courbe dépense contre gains."));

@@ -37,7 +37,7 @@ namespace Deck
         public static readonly double[] FenceBonus = { 0, 0.10, 0.20, 0.35, 0.50 };
         public static readonly double[] SmugglerBonus = { 0, 0.05, 0.10, 0.15, 0.25 };
         public static readonly int[] CrystalsPerRun = { 4, 6, 8 };
-        public const int MinBags = 2, MaxBags = 4;
+        public const int MinBags = 2, MaxBags = 4, UsualBags = 3;   // a bush gives 2 to 4 bags: 3 on average
 
         public static readonly double[] DefaultResearch = { 100000, 500000, 2000000 };
         public static readonly double[] DefaultTitle = { 200000, 2000000, 6000000 };

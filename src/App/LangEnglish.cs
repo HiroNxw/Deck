@@ -42,13 +42,13 @@ namespace Deck
             d[" ou routeur), pas du fournisseur."] = " or router), not the provider.";
             d[" ou routeur)."] = " or router).";
             d[" perdu"] = " lost";
+            d[" perdu sur "] = " lost of ";
             d[" perdus"] = " lost";
+            d[" perdus sur "] = " lost of ";
             d[" pic"] = " spike";
             d[" pics"] = " spikes";
-            d[" ping perdu sur "] = " ping lost of ";
-            d[" pings perdus sur "] = " pings lost of ";
             d[" réseau local, "] = " local network, ";
-            d[" s de lag  ·  "] = " s affected  ·  ";
+            d[" s de lag"] = " s of lag";
             d[" secondes."] = " seconds.";
             d[" sur "] = " of ";
             d[" sur les 10 dernières min"] = " in the last 10 min";
@@ -58,7 +58,7 @@ namespace Deck
             d[", clic pour relancer"] = " left, click to restart";
             d[", en boucle"] = ", repeats";
             d[". La rareté d'un cristal est tirée au hasard : le calcul prend la répartition de ton stock, ou le prix d'un cristal vert si le stock est vide. Un réacteur donne 4, 6 ou 8 cristaux par tournée (I, II, III)."] = ". A crystal's rarity is random: the sums use the mix of your stock, or the price of a green crystal when the stock is empty. A reactor gives 4, 6 or 8 crystals a run (I, II, III).";
-            d[". Une plante donne 2 à 4 sacs et repousse toute seule ; une table en porte 6, une salle 36."] = ". A bush gives 2 to 4 bags and grows back by itself; a table holds 6, a room 36.";
+            d[". Une plante donne 2 à 4 sacs (3 en moyenne) et repousse toute seule ; une table en porte 6, une salle 36. La durée d'une pousse est celle du jeu : 1 h, moins les améliorations."] = ". A bush gives 2 to 4 bags (3 on average) and grows back by itself; a table holds 6, a room 36. The grow time is the game's: 1 h, less the upgrades.";
             d["15 dernières min"] = "last 15 min";
             d["24 dernières heures"] = "last 24 hours";
             d["5 dernières min"] = "last 5 min";
@@ -72,6 +72,7 @@ namespace Deck
             d["Ajouter un minuteur"] = "Add timer";
             d["Ajouter un raccourci"] = "Add shortcut";
             d["Ajouter un raccourci sur le Bureau"] = "Add a desktop shortcut";
+            d["Améliorations des tables"] = "Table upgrades";
             d["Améliorations du congélateur"] = "Freezer upgrades";
             d["Annuler"] = "Cancel";
             d["Apparence"] = "Appearance";
@@ -174,9 +175,9 @@ namespace Deck
             d["Donne un surnom à ce compte."] = "Enter a nickname for this account.";
             d["Drogue (table de culture)"] = "Drugs (grow table)";
             d["Durée"] = "How long";
-            d["Durée d'un cycle complet (suit les choix, modifiable)"] = "Length of a full run (follows the choices, editable)";
-            d["Durée d'une pousse"] = "Time to grow";
+            d["Durée d'un cycle complet, selon les choix"] = "Length of a full run, from the choices";
             d["Durée de vie d'un serveur avant le wipe (jours)"] = "Lifetime of a server before the wipe (days)";
+            d["Durée fixée par le jeu"] = "Length set by the game";
             d["Définir un code"] = "Set a code";
             d["Démarrage…"] = "Starting…";
             d["Dépense : "] = "Spent: ";
@@ -260,7 +261,7 @@ namespace Deck
             d["La notification Deck reste affichée (secondes)"] = "Deck's notification stays for (seconds)";
             d["La page Minuteurs défile quand il y a beaucoup de minuteurs."] = "The Timers page scrolls when there are many timers.";
             d["La restauration a échoué\u00a0: "] = "The restore failed: ";
-            d["La taxe arrive environ une fois par heure et ne s'accumule pas : une heure sans collecte ne rapporte rien."] = "The tax comes about once an hour and does not pile up: an hour without collecting brings nothing.";
+            d["La taxe ne s'accumule pas : une heure sans collecte ne rapporte rien."] = "The tax does not pile up: an hour without collecting brings nothing.";
             d["La température du processeur demande un pilote que Deck n'installe pas\u00a0: Windows Defender signale ce type de pilote et un anti-triche peut le refuser."] = "The processor temperature needs a driver that Deck does not install: Windows Defender flags that kind of driver and an anti-cheat can refuse it.";
             d["La version "] = "Version ";
             d["Labo"] = "Lab";
@@ -311,6 +312,7 @@ namespace Deck
             d["Minuteurs"] = "Timers";
             d["Minuteurs : la notification reste 10 secondes, durée réglable dans les paramètres."] = "Timers: the notification stays 10 seconds, and the length can be changed in the settings.";
             d["Minuteurs : raccourci pour relancer, notification avec boutons, mention Discord, compte à rebours flottant."] = "Timers: shortcut to restart, notification with buttons, Discord mention, floating countdown.";
+            d["Minuteurs ROB RUN : la durée vient des améliorations choisies, elle ne se saisit plus à la main."] = "ROB RUN timers: the length comes from the upgrades you pick; it is no longer typed in.";
             d["Minuteurs en grand : l'heure de fin sur chaque carte, et « Clique pour relancer » quand c'est prêt."] = "Large timers: the end time on every card, and \"Click to restart\" once it is ready.";
             d["Minuteurs en grand : le bouton Ajouter propose aussi les minuteurs ROB RUN tout prêts, et les cartes prennent toute la largeur."] = "Large timers: the Add button also offers the ready-made ROB RUN timers, and the cards use the full width.";
             d["Minuteurs en grand : une carte par minuteur qui remplit la fenêtre, lisible de loin ou sur un second écran. Bouton Grand / Liste en haut à droite."] = "Large timers: one card per timer filling the window, readable from far away or on a second screen. Large / List button at the top right.";
@@ -343,9 +345,10 @@ namespace Deck
             d["Ouvrir le dossier des journaux"] = "Open lag log folder";
             d["Ouvrir les journaux"] = "Open logs";
             d["PERDU"] = "LOST";
+            d["Page ROB RUN, plantes : tu choisis les améliorations des tables et la durée de pousse suit ; les sacs sont comptés à 3 par plante, la moyenne."] = "ROB RUN page, plants: you pick the tables' upgrades and the grow time follows; bags are counted at 3 per plant, the average.";
             d["Paquet perdu  #VALX{HH:mm:ss}"] = "Packet lost  #VALX{HH:mm:ss}";
             d["Par heure"] = "Per hour";
-            d["Par récolte"] = "Per harvest";
+            d["Par récolte, à 3 sacs par plante"] = "Per harvest, 3 bags a plant";
             d["Par tournée"] = "Per run";
             d["Paramètres"] = "Settings";
             d["Parcourir…"] = "Browse…";
@@ -385,7 +388,7 @@ namespace Deck
             d["Raccourcis League of Legends"] = "League of Legends shortcuts";
             d["Rang, région, main ou smurf…"] = "Rank, region, main or smurf…";
             d["Rappel de quoi\u00a0?"] = "What to remind you of";
-            d["Recherche (une seule fois)"] = "Research (once only)";
+            d["Recherche (une fois)"] = "Research (once)";
             d["Recherche de mises à jour…"] = "Checking for updates…";
             d["Recopie l'âge du serveur : jours, heures, minutes."] = "Copy the server's age: days, hours, minutes.";
             d["Redémarrage du Riot Client…"] = "Restarting the Riot Client…";
@@ -406,7 +409,7 @@ namespace Deck
             d["Restaurer…"] = "Restore…";
             d["Retirer le code"] = "Remove the code";
             d["Revenu actuel"] = "Income now";
-            d["Revenu par heure, chacune"] = "Income per hour, each";
+            d["Revenu/h, chacune"] = "Income/h, each";
             d["Riot Client introuvable. Est-il installé\u00a0?"] = "Couldn't find the Riot Client. Is it installed?";
             d["Riot Client : "] = "Riot Client: ";
             d["Riot Client : introuvable. Est-il installé ?"] = "Riot Client: not found. Is it installed?";
@@ -428,7 +431,6 @@ namespace Deck
             d["Réseau"] = "Network";
             d["Réseau : ping d'un serveur de jeu et origine des pics de lag."] = "Network: game server ping and where lag spikes come from.";
             d["Réseau local"] = "Local network";
-            d["Sacs par plante à chaque récolte"] = "Bags per plant at each harvest";
             d["Saisis le code qui protège tes comptes Riot."] = "Enter the code that protects your Riot accounts.";
             d["Saisis le mot de passe."] = "Enter the password.";
             d["Saisis le nom d'utilisateur Riot."] = "Enter the Riot username.";
@@ -458,8 +460,8 @@ namespace Deck
             d["Surtout le fournisseur ou Internet."] = "Mostly the provider or the internet.";
             d["Système"] = "System";
             d["Taxe (1 heure)"] = "Tax (1 hour)";
-            d["Temps de congélation (suit les choix, modifiable)"] = "Freezing time (follows the choices, editable)";
-            d["Temps de pousse (suit les modifications, modifiable)"] = "Grow time (follows the modifications, or type your own)";
+            d["Temps de congélation, selon les choix"] = "Freezing time, from the choices";
+            d["Temps de pousse, selon les modifications"] = "Grow time, from the modifications";
             d["Température GPU"] = "GPU temperature";
             d["Tes minuteurs seront arrêtés (pas supprimés), "] = "Your timers will be stopped (not deleted), ";
             d["Tes minuteurs sont arrêtés. Indique l'âge du nouveau serveur pour relancer le compte à rebours."] = "Your timers are stopped. Enter the new server's age to start the countdown again.";
@@ -525,7 +527,6 @@ namespace Deck
             d["de "] = "from ";
             d["dernière heure"] = "last hour";
             d["dernière minute"] = "last minute";
-            d["en collectant chaque heure"] = "collecting every hour";
             d["en relançant sans pause"] = "with no downtime";
             d["en récoltant à chaque fois"] = "harvesting every time";
             d["et leur origine."] = "the time and where they came from.";
@@ -534,6 +535,7 @@ namespace Deck
             d["indique l'âge du serveur"] = "enter the server's age";
             d["introuvable"] = "not found";
             d["j"] = "d";
+            d["limite : "] = "deadline: ";
             d["maintenant"] = "now";
             d["minutes"] = "minutes";
             d["mémoire dédiée"] = "dedicated memory";
@@ -544,7 +546,6 @@ namespace Deck
             d["plantes mûres, au Smuggler"] = "mature plants, Smuggler";
             d["prêt, clic pour relancer"] = "ready, click to restart";
             d["rendu 3D"] = "3D rendering";
-            d["rentable jusqu'à "] = "pays off until ";
             d["reste "] = "";
             d["rien à acheter"] = "nothing to buy";
             d["sans mot de passe"] = "no password";
@@ -552,9 +553,10 @@ namespace Deck
             d["sur "] = "of ";
             d["tes plantes, cristaux, réacteurs et colonies remis à zéro et le compte à rebours effacé."] = "your bushes, crystals, reactors and settlements set back to zero and the countdown cleared.";
             d["threads"] = "threads";
-            d["trop tard pour le rentabiliser"] = "too late for it to pay for itself";
+            d["trop tard pour ce wipe"] = "too late for this wipe";
             d["trouvé, actif"] = "found, enabled";
             d["trouvé, inactif tant que les champs sont vides"] = "found, disabled until the boxes are filled";
+            d["une collecte par heure"] = "one collection an hour";
             d["une récolte toutes les "] = "one harvest every ";
             d["vers "] = "to ";
             d["wipe à "] = "wipe at ";

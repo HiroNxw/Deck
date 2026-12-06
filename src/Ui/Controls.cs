@@ -52,6 +52,11 @@ namespace Deck
         public static void DrawStr(Graphics g, string s, Font f, Color c, Rectangle r)
         {
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            if (UiAudit.On)
+            {
+                int needs = Measure(g, s, f).Width;
+                if (needs > r.Width + 2) UiAudit.Cut(s, r.Width, needs);
+            }
             using (SolidBrush b = new SolidBrush(c)) g.DrawString(s, f, b, r, OneLine);
         }
 
@@ -59,6 +64,11 @@ namespace Deck
         public static void DrawWrapped(Graphics g, string s, Font f, Color c, Rectangle r)
         {
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            if (UiAudit.On)
+            {
+                int needs = (int)Math.Ceiling(g.MeasureString(s, f, r.Width, Wrapped).Height);
+                if (needs > r.Height + 2) UiAudit.Cut(s, r.Height, needs);
+            }
             using (SolidBrush b = new SolidBrush(c)) g.DrawString(s, f, b, r, Wrapped);
         }
 
@@ -79,6 +89,22 @@ namespace Deck
     }
 
     enum Tone { Normal, Dim, Error, Good }
+
+    static class PageHead
+    {
+        // Puts a page's subtitle under its title, and under any button of the title row that it
+        // would otherwise run into: a long subtitle reaches under the buttons at the right, and
+        // their boxes are a little taller than the title.
+        public static void PlaceSubtitle(Control title, Control subtitle, int x, params Control[] buttons)
+        {
+            int y = title.Bottom + Theme.Px(4);
+            foreach (Control b in buttons)
+            {
+                if (b != null && b.Visible && b.Left < x + subtitle.Width + Theme.Px(8) && b.Bottom + Theme.Px(3) > y) y = b.Bottom + Theme.Px(3);
+            }
+            subtitle.Location = new Point(x, y);
+        }
+    }
 
     // One line of text.
     class Txt : Canvas

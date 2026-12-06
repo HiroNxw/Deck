@@ -144,8 +144,8 @@ namespace Deck
             int m = Theme.Px(28), w = Math.Min(ClientSize.Width - 2 * m, Theme.Px(560));
             int inset = Theme.Px(10);   // rows reach this far left of the labels, so their text lines up with them
             title.Location = new Point(m, Theme.Px(22));
-            subtitle.Location = new Point(m, title.Bottom + Theme.Px(4));
             settingsLink.Location = new Point(m + w - settingsLink.Width + inset, Theme.Px(18));
+            PageHead.PlaceSubtitle(title, subtitle, m, settingsLink);
 
             int y = subtitle.Bottom + Theme.Px(26);
             accountsLabel.Location = new Point(m, y);

@@ -96,11 +96,15 @@ namespace Deck
         }
 
         // Not in Alt+Tab.
+        // In the self check the menu is only there to be pictured: it stays in the background.
+        protected override bool ShowWithoutActivation { get { return Snapshot.Quiet; } }
+
         protected override CreateParams CreateParams
         {
             get
             {
                 CreateParams p = base.CreateParams;
+                if (Snapshot.Quiet) p.ExStyle |= 0x08000000;   // never activated
                 p.ExStyle |= 0x80;   // WS_EX_TOOLWINDOW
                 return p;
             }

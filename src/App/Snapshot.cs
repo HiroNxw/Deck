@@ -15,8 +15,13 @@ namespace Deck
         // --size: the window size for the pictures, instead of the size Deck opens at.
         public static Size WindowSize;
 
+        // True in a self check that only takes pictures: its windows are never brought to the
+        // front and never take the keyboard, so it can't pull anyone out of a game.
+        public static bool Quiet;
+
         public static void Schedule(DeckApp app, string folder, bool screenTest)
         {
+            Quiet = !screenTest;
             if (screenTest)
             {
                 Timer start = new Timer();
@@ -51,6 +56,7 @@ namespace Deck
 
         static void Run(DeckApp app, string folder)
         {
+            UiAudit.On = true;
             // What the Riot module can see of the Riot Client on this PC right now.
             File.WriteAllText(Path.Combine(folder, "riot-check.txt"), SignIn.Describe());
 
@@ -153,6 +159,13 @@ namespace Deck
                     robrun.SetServerAge(new TimeSpan(6, 20, 0, 0));
                     robrun.SetBuying(1, 2);
                     Page(app, robrun.Id, folder, look[0] + "-late");
+                    // Before the server's age is known: the button at the top says so, in more words.
+                    app.Cfg.Remove("robrun.Wipe");
+                    foreach (string tab in new string[] { "wipe", "plants" })
+                    {
+                        robrun.Tab = tab;
+                        Page(app, robrun.Id, folder, look[0] + "-noage-" + tab);
+                    }
                     robrun.SetServerAge(new TimeSpan(1, 19, 0, 0));
                     robrun.SetBuying(1, 1);
                     robrun.Tab = "plants";
@@ -180,7 +193,14 @@ namespace Deck
                         dialog.Location = new Point(-30000, -30000);
                         dialog.Show();
                         dialog.Update();
+                        UiAudit.Begin();
                         Capture(dialog, Path.Combine(folder, look[0] + "-timer-dialog.png"));
+                        UiAudit.Check(look[0] + "-timer-dialog", dialog);
+                    }
+                    // A new timer of each kind, as the "add" menu opens them.
+                    foreach (string kind in new string[] { Reminder.Custom, Reminder.Tax, Reminder.Grow })
+                    {
+                        using (TimerDialog dialog = new TimerDialog(null, kind)) Picture(dialog, Path.Combine(folder, look[0] + "-timer-new-" + (kind.Length == 0 ? "custom" : kind) + "-dialog.png"));
                     }
                     foreach (Account sample in riot.Accounts())
                     {
@@ -190,6 +210,7 @@ namespace Deck
                     using (SetCodeDialog dialog = new SetCodeDialog()) Picture(dialog, Path.Combine(folder, look[0] + "-lock-set-dialog.png"));
                     using (UnlockDialog dialog = new UnlockDialog(riot.Vault)) Picture(dialog, Path.Combine(folder, look[0] + "-lock-unlock-dialog.png"));
                 }
+                File.WriteAllText(Path.Combine(folder, "ui-check.txt"), UiAudit.Report());
             }
             finally
             {
@@ -327,7 +348,9 @@ namespace Deck
             app.Window.ShowPage(id);
             app.Window.Update();
             Application.DoEvents();
+            UiAudit.Begin();
             Capture(app.Window, Path.Combine(folder, look + "-" + id + ".png"));
+            UiAudit.Check(look + "-" + id, app.Window);
             // A page longer than the window: one more picture per screenful.
             for (int n = 1; n < 12 && app.Window.ScrollPage(n); n++)
             {
@@ -344,7 +367,9 @@ namespace Deck
             dialog.Location = new Point(-30000, -30000);
             dialog.Show();
             dialog.Update();
+            UiAudit.Begin();
             Capture(dialog, path);
+            UiAudit.Check(Path.GetFileNameWithoutExtension(path), dialog);
         }
 
         static void Capture(Form f, string path)

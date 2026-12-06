@@ -117,9 +117,10 @@ namespace Deck
         // The heading above the length, which follows the buttons.
         public static string LengthCaption(string kind)
         {
-            if (kind == Reminder.Grow) return L.T("Temps de pousse (suit les modifications, modifiable)");
-            if (kind == Reminder.Reactor) return L.T("Durée d'un cycle complet (suit les choix, modifiable)");
-            if (kind == Reminder.Freezer) return L.T("Temps de congélation (suit les choix, modifiable)");
+            if (kind == Reminder.Grow) return L.T("Temps de pousse, selon les modifications");
+            if (kind == Reminder.Reactor) return L.T("Durée d'un cycle complet, selon les choix");
+            if (kind == Reminder.Freezer) return L.T("Temps de congélation, selon les choix");
+            if (kind == Reminder.Tax) return L.T("Durée fixée par le jeu");
             return L.T("Durée");
         }
 

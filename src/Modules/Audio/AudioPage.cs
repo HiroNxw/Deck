@@ -111,8 +111,8 @@ namespace Deck
             int inset = Theme.Px(10);   // rows reach this far left of the labels, so their text lines up with them
             int left = m + ox;
             title.Location = new Point(left, Theme.Px(22) + oy);
-            subtitle.Location = new Point(left, title.Bottom + Theme.Px(4));
             settingsLink.Location = new Point(left + w - settingsLink.Width + inset, Theme.Px(18) + oy);
+            PageHead.PlaceSubtitle(title, subtitle, left, settingsLink);
             int y = subtitle.Bottom + Theme.Px(26);
             outputsLabel.Location = new Point(left, y);
             y = outputsLabel.Bottom + Theme.Px(8);
