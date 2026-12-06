@@ -338,7 +338,7 @@ namespace Deck
                 "reactor: I " + RobRun.Minutes(Reminder.Reactor, 1) + ", II " + RobRun.Minutes(Reminder.Reactor, 2) + ", III " + RobRun.Minutes(Reminder.Reactor, 4) +
                 "; with a laboratory next door: I " + RobRun.Minutes(Reminder.Reactor, 1 | 8) + ", II " + RobRun.Minutes(Reminder.Reactor, 2 | 8) + ", III " + RobRun.Minutes(Reminder.Reactor, 4 | 8) + " (expected 60, 53, 45; 48, 43, 36)\r\n" +
                 "freezer: none " + RobRun.Minutes(Reminder.Freezer, 0) + ", evaporator " + RobRun.Minutes(Reminder.Freezer, 1) + ", refrigerant " + RobRun.Minutes(Reminder.Freezer, 2) +
-                ", both " + RobRun.Minutes(Reminder.Freezer, 3) + ", laboratory " + RobRun.Minutes(Reminder.Freezer, 4) + ", all three " + RobRun.Minutes(Reminder.Freezer, 7) + " (expected 30, 27, 27, 23, 24, 17)\r\n");
+                ", both " + RobRun.Minutes(Reminder.Freezer, 3) + ", laboratory " + RobRun.Minutes(Reminder.Freezer, 4) + ", all three " + RobRun.Minutes(Reminder.Freezer, 7) + " (expected 30, 27, 27, 25, 24, 20)\r\n");
             timers.Remove(waits);
             timers.Remove(repeats);
         }

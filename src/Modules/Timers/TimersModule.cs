@@ -34,9 +34,14 @@ namespace Deck
     // Industrial Freezer: the game shows no timer; players measure about 30 minutes a load (its
     // tick is 360 s). The Improved Evaporator and the Quality Refrigerant freeze 11.7% and 13%
     // faster. A bigger freezer holds more, it is not faster.
-    // A Laboratory building next to the base makes reactor and freezer 20% faster.
-    // How the freezer's bonuses combine is not published; they are added up here like the grow
-    // table's, and every time is rounded up so a reminder never comes early.
+    // A Laboratory building of the map next to the base makes reactor and freezer 20% faster:
+    // the game's data gives the reactors 48, 42 and 36 minutes there, so that bonus comes off
+    // the time.
+    // How the freezer's own two bonuses work is not published, and the sites that give times
+    // disagree: taken off the time, both together give 22 min 35 s; read as speed, 24 min 3 s.
+    // With one of them alone the two readings round to the same minute. The longer reading is
+    // used, and every time is rounded up, so that a reminder never comes before the freezer is
+    // done. Checked again on several sites on 7 Dec 2026.
     static class RobRun
     {
         public const int TaxMinutes = 60;
@@ -87,12 +92,15 @@ namespace Deck
             }
             if (kind == Reminder.Freezer)
             {
-                int off = 0;
-                for (int i = 0; i < FreezerPerMille.Length; i++)
+                // Evaporator and refrigerant as speed (the longer of the two readings), the
+                // neighbouring Laboratory off the time, as for the reactors.
+                int faster = 0;
+                for (int i = 0; i < 2; i++)
                 {
-                    if ((mods & (1 << i)) != 0) off += FreezerPerMille[i];
+                    if ((mods & (1 << i)) != 0) faster += FreezerPerMille[i];
                 }
-                return (int)Math.Ceiling(FreezerBaseMinutes * (1000 - off) / 1000.0 - 1e-9);
+                double minutes = FreezerBaseMinutes * 1000.0 / (1000 + faster) * ((mods & 4) != 0 ? (1000 - FreezerPerMille[2]) / 1000.0 : 1.0);
+                return (int)Math.Ceiling(minutes - 1e-9);
             }
             return 60;
         }

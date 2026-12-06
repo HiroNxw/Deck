@@ -485,7 +485,7 @@ namespace Deck
             }
             laboratory = Put(new Switch(module.Laboratory));
             laboratory.Click += delegate { module.Laboratory = laboratory.Checked; };
-            laboratoryLabel = Put(new Txt(L.T("Dans un laboratoire (20 % plus rapide)"), Theme.Body, Tone.Normal));
+            laboratoryLabel = Put(new Txt(L.T("Laboratoire voisin (20 % plus rapide)"), Theme.Body, Tone.Normal));
             tiles = new StatCard[] {
                 cStock = Put(new StatCard(L.T("Valeur du stock"))), cRun = Put(new StatCard(L.T("Cristaux par tournée"))), cBatch = Put(new StatCard(L.T("Par tournée"))),
                 cHour = Put(new StatCard(L.T("Par heure"))), cWipe = Put(new StatCard(L.T("D'ici le wipe"))) };

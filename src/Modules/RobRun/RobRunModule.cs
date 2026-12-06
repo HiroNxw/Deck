@@ -196,8 +196,9 @@ namespace Deck
         public int[] Reactors { get { return new int[] { Number("Reactor.0", 1, 99), Number("Reactor.1", 0, 99), Number("Reactor.2", 0, 99) }; } }
         public void SetReactors(int tier, int count) { SetNumber("Reactor." + tier, count, 99); }
 
-        // The reactors stand in a Chemical Laboratory, which makes them a fifth faster.
-        public bool Laboratory { get { return app.Cfg.GetBool("robrun.Laboratory", true); } set { app.Cfg.Set("robrun.Laboratory", value); Raise(); } }
+        // A Laboratory building of the map stands next to the base, which makes the reactors a
+        // fifth faster. Most bases have none.
+        public bool Laboratory { get { return app.Cfg.GetBool("robrun.Laboratory", false); } set { app.Cfg.Set("robrun.Laboratory", value); Raise(); } }
 
         // Settlements, by level 0 to 2 (the game's level 1 to 3).
         public int Owned(int level) { return Number("S" + level + ".Owned", 0, 999); }

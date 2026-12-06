@@ -162,7 +162,6 @@ namespace Deck
             d["Création des raccourcis…"] = "Creating shortcuts…";
             d["Côté Internet"] = "Internet side";
             d["D'ici le wipe"] = "Until the wipe";
-            d["Dans un laboratoire (20 % plus rapide)"] = "In a laboratory (20% faster)";
             d["Deck a été mis à jour"] = "Deck was updated";
             d["Deck demande le code une fois par session. Sans le code, les mots de passe sont illisibles."] = "Deck asks for the code once per session. Without the code, the passwords can't be read.";
             d["Deck est installé. Tu le retrouves dans le menu Démarrer."] = "Deck is installed. You'll find it in the Start menu.";
@@ -265,7 +264,9 @@ namespace Deck
             d["La température du processeur demande un pilote que Deck n'installe pas\u00a0: Windows Defender signale ce type de pilote et un anti-triche peut le refuser."] = "The processor temperature needs a driver that Deck does not install: Windows Defender flags that kind of driver and an anti-cheat can refuse it.";
             d["La version "] = "Version ";
             d["Labo"] = "Lab";
+            d["Labo : temps revérifiés sur plusieurs sites. Les réacteurs ne changent pas ; le congélateur avec plusieurs améliorations sonne un peu plus tard, pour ne jamais sonner avant la fin."] = "Lab: times checked again on several sites. The reactors do not change; the freezer with several upgrades rings a little later, so that it never rings before it is done.";
             d["Laboratoire voisin"] = "Laboratory next door";
+            d["Laboratoire voisin (20 % plus rapide)"] = "Laboratory next door (20% faster)";
             d["Laisse la souris sur une icône pour voir ce qu'elle fait ; les notifications apparaissent et s'effacent en fondu."] = "Rest the mouse on an icon to see what it does; notifications fade in and out.";
             d["Laisser vide pour garder le mot de passe enregistré"] = "Leave empty to keep the saved password";
             d["Lampe UV"] = "UV Lamp";
@@ -345,6 +346,7 @@ namespace Deck
             d["Ouvrir le dossier des journaux"] = "Open lag log folder";
             d["Ouvrir les journaux"] = "Open logs";
             d["PERDU"] = "LOST";
+            d["Page ROB RUN : le bonus de 20 % est celui d'un laboratoire de la carte à côté de ta base, il est donc désactivé au départ."] = "ROB RUN page: the 20% bonus is that of a map Laboratory next to your base, so it starts switched off.";
             d["Page ROB RUN, plantes : tu choisis les améliorations des tables et la durée de pousse suit ; les sacs sont comptés à 3 par plante, la moyenne."] = "ROB RUN page, plants: you pick the tables' upgrades and the grow time follows; bags are counted at 3 per plant, the average.";
             d["Paquet perdu  #VALX{HH:mm:ss}"] = "Packet lost  #VALX{HH:mm:ss}";
             d["Par heure"] = "Per hour";

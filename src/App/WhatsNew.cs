@@ -21,6 +21,12 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.8";
+            s.Lines.Add(L.T("Labo : temps revérifiés sur plusieurs sites. Les réacteurs ne changent pas ; le congélateur avec plusieurs améliorations sonne un peu plus tard, pour ne jamais sonner avant la fin."));
+            s.Lines.Add(L.T("Page ROB RUN : le bonus de 20 % est celui d'un laboratoire de la carte à côté de ta base, il est donc désactivé au départ."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.7";
             s.Lines.Add(L.T("Minuteurs ROB RUN : la durée vient des améliorations choisies, elle ne se saisit plus à la main."));
             s.Lines.Add(L.T("Page ROB RUN, plantes : tu choisis les améliorations des tables et la durée de pousse suit ; les sacs sont comptés à 3 par plante, la moyenne."));
