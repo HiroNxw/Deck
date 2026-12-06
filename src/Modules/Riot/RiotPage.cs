@@ -218,6 +218,7 @@ namespace Deck
             hoverRow = row;
             hoverEdit = edit;
             Cursor = row >= 0 ? Cursors.Hand : Cursors.Default;
+            Hint.Set(this, edit ? L.T("Modifier ou supprimer") : null);
             Invalidate();
         }
 

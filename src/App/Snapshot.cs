@@ -113,6 +113,16 @@ namespace Deck
                     timers.BigView = false;
                     Page(app, timers.Id, folder, look[0] + "-list");
                     timers.BigView = true;
+                    // And with one timer ready: its card, and the dot next to "Minuteurs".
+                    if (timers.Items.Count > 0)
+                    {
+                        timers.Items[0].Ready = true;
+                        app.Window.AttentionChanged();
+                        Page(app, timers.Id, folder, look[0] + "-ready");
+                        Page(app, "network", folder, look[0] + "-ready-elsewhere");
+                        timers.Items[0].Ready = false;
+                        app.Window.AttentionChanged();
+                    }
                     Page(app, MainWindow.SettingsId, folder, look[0]);
                     using (TrayPopup popup = app.BuildTrayPopup())
                     {
@@ -122,6 +132,7 @@ namespace Deck
                         Capture(popup, Path.Combine(folder, look[0] + "-tray-menu.png"));
                     }
                     using (Toast toast = Toast.Preview("Minuteur taxe", L.T("Prêt. Relance-le une fois que c'est fait (") + "1 h).", new string[] { L.T("Relancer"), "+5 min" })) Picture(toast, Path.Combine(folder, look[0] + "-toast.png"));
+                    using (Hint hint = Hint.Preview(L.T("Relancer maintenant"))) Picture(hint, Path.Combine(folder, look[0] + "-hint.png"));
                     using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) Picture(dialog, Path.Combine(folder, look[0] + "-install-dialog.png"));
                     using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) { dialog.PreviewProgress(); Picture(dialog, Path.Combine(folder, look[0] + "-install-progress.png")); }
                     using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) { dialog.PreviewDone(); Picture(dialog, Path.Combine(folder, look[0] + "-install-done.png")); }
@@ -191,6 +202,47 @@ namespace Deck
                 record("hidden and shown again on " + s.DeviceName);
             }
             File.WriteAllText(Path.Combine(folder, "screen-test.txt"), report.ToString());
+        }
+
+        // --place: the window is never shown. For every screen, a place on it is given to the
+        // window as if it had been saved there, and what the window then says about itself is
+        // written down; then back to the first screen, to see the way back too.
+        public static void SchedulePlaceTest(DeckApp app, string folder)
+        {
+            Timer start = new Timer();
+            start.Interval = 500;
+            start.Tick += delegate
+            {
+                start.Stop();
+                try { PlaceTest(app, folder); } catch (Exception ex) { Log.Error("place test", ex); }
+                app.Exit();
+            };
+            start.Start();
+        }
+
+        static void PlaceTest(DeckApp app, string folder)
+        {
+            System.Text.StringBuilder report = new System.Text.StringBuilder();
+            MainWindow w = app.Window;
+            System.Collections.Generic.List<Screen> order = new System.Collections.Generic.List<Screen>(Screen.AllScreens);
+            order.Add(Screen.AllScreens[0]);
+            foreach (Screen s in order)
+            {
+                Rectangle a = s.WorkingArea;
+                float scale = Native.ScaleAt(new Point(a.Left + a.Width / 2, a.Top + a.Height / 2));
+                int width = (int)(1300 * scale), height = (int)(760 * scale);
+                Rectangle place = new Rectangle(a.Left + (a.Width - width) / 3, a.Top + (a.Height - height) / 3, width, height);
+                string saved = place.X + "," + place.Y + "," + place.Width + "," + place.Height + "," + (int)Math.Round(scale * 100) + ",0";
+                bool used = w.ApplyPlace(saved);
+                Wait(400);
+                bool same = w.Bounds == place && Math.Abs(Theme.Scale - scale) < 0.01f && Math.Abs(Native.ScaleOf(w.Handle) - scale) < 0.01f;
+                report.AppendLine(s.DeviceName + " at " + Math.Round(scale * 100) + "%: asked " + saved + ", used " + used + ", window " + w.Left + "," + w.Top + "," + w.Width + "," + w.Height
+                    + ", content at " + Math.Round(Theme.Scale * 100) + "%, window says " + Math.Round(Native.ScaleOf(w.Handle) * 100) + "%, visible " + w.Visible + ": " + (same ? "OK" : "FAILED"));
+            }
+            // A place on a screen that isn't there, and nonsense, are both left alone.
+            report.AppendLine("place off every screen: " + (w.ApplyPlace("-90000,-90000,1300,760,100,0") ? "FAILED (used)" : "OK (ignored)"));
+            report.AppendLine("nonsense: " + (w.ApplyPlace("abc") || w.ApplyPlace("") || w.ApplyPlace("1,2,3,4,100,0") ? "FAILED (used)" : "OK (ignored)"));
+            File.WriteAllText(Path.Combine(folder, "place-check.txt"), report.ToString());
         }
 
         static void Wait(int ms)

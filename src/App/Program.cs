@@ -62,6 +62,7 @@ namespace Deck
                 else if (args[i] == "--scale" && i + 1 < args.Length) float.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out options.Scale);
                 else if (args[i] == "--lang" && i + 1 < args.Length) options.Language = args[++i];
                 else if (args[i] == "--screens") options.ScreenTest = true;
+                else if (args[i] == "--place") options.PlaceTest = true;
                 else if (args[i] == "--size" && i + 1 < args.Length)
                 {
                     string[] wh = args[++i].Split('x');

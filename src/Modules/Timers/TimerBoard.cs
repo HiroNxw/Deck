@@ -77,6 +77,7 @@ namespace Deck
             // The whole card is a button once its timer is ready: clicking it starts the next round.
             bool clickable = card >= 0 && (part != Body || Items[card].Ready);
             Cursor = clickable ? Cursors.Hand : Cursors.Default;
+            Hint.Set(this, card < 0 ? null : TimerHints.For(Items[card], part == Restart, part == Pencil, part == Toggle));
             Invalidate();
         }
 
@@ -87,6 +88,7 @@ namespace Deck
         {
             base.OnMouseClick(e);
             Track(e.Location);
+            Hint.Clear();
             if (e.Button != MouseButtons.Left || hoverCard < 0 || hoverCard >= Items.Count) return;
             Reminder r = Items[hoverCard];
             if (hoverPart == Toggle && Toggled != null) Toggled(r);
@@ -111,6 +113,8 @@ namespace Deck
             g.Clear(Backdrop);
             Rectangle[] cards = Cards();
             DateTime now = DateTime.Now;
+            int level = 0;
+            for (int i = 0; i < cards.Length; i++) level = Math.Max(level, DetailLevel(g, Items[i], cards[i]));
             for (int i = 0; i < cards.Length; i++)
             {
                 Reminder r = Items[i];
@@ -123,16 +127,17 @@ namespace Deck
                 Theme.StrokeRound(g, r.Ready ? Theme.Yellow : Theme.Border, c, radius);
 
                 // Top row: dot, name, and the length on the right.
-                Font nameFont = Theme.Sized(true, Math.Max(Theme.Px(14), Math.Min(Theme.Px(30), c.Height / 10)));
-                Font smallFont = Theme.Sized(false, Math.Max(Theme.Px(12), Math.Min(Theme.Px(22), c.Height / 14)));
+                Font nameFont = NameFont(c), smallFont = SmallFont(c);
                 Size ns = Measure(g, r.Name, nameFont);
                 int dot = Math.Max(Theme.Px(8), ns.Height / 3), x = c.X + pad;
                 using (SolidBrush b = new SolidBrush(accent)) g.FillEllipse(b, x, c.Y + pad + (ns.Height - dot) / 2, dot, dot);
                 x += dot + Math.Max(Theme.Px(8), dot);
-                string detail = r.Length() + (r.Repeat ? L.T(", en boucle") : "") + (r.Hotkey.Length > 0 ? "  ·  " + Hotkeys.Display(r.Hotkey) : "");
+                // Top right: the length and the time of day it ends at, as much of it as leaves
+                // every card's name whole (the same on all cards, so they read alike).
+                string detail = Detail(r, level);
                 Size ds = Measure(g, detail, smallFont);
                 int detailX = c.Right - pad - ds.Width;
-                bool roomForDetail = detailX - x > Theme.Px(80);
+                bool roomForDetail = detail.Length > 0 && detailX - x > Theme.Px(80);
                 int nameW = (roomForDetail ? detailX - Theme.Px(12) : c.Right - pad) - x;
                 DrawStr(g, r.Name, nameFont, r.On ? Theme.Text : Theme.TextDim, new Rectangle(x, c.Y + pad, Math.Max(10, nameW), ns.Height));
                 if (roomForDetail) DrawStr(g, detail, smallFont, Theme.TextDim, detailX, c.Y + pad + (ns.Height - ds.Height) / 2);
@@ -143,6 +148,14 @@ namespace Deck
                 Icon(g, restart, "\uE72C", i == hoverCard && hoverPart == Restart, box);
                 Icon(g, pencil, "\uE70F", i == hoverCard && hoverPart == Pencil, box);
                 Switch.Draw(g, toggle, r.On);
+                if (r.Ready)
+                {
+                    // Between the icons and the switch: what a click on the card does now.
+                    string hint = L.T("Clique pour relancer");
+                    Size hs = Measure(g, hint, smallFont);
+                    int free = toggle.Left - pencil.Right;
+                    if (hs.Width + Theme.Px(20) <= free) DrawStr(g, hint, smallFont, Theme.Yellow, pencil.Right + (free - hs.Width) / 2, restart.Y + (restart.Height - hs.Height) / 2);
+                }
 
                 int barH = Math.Max(Theme.Px(5), c.Height / 45), barY = restart.Y - Math.Max(Theme.Px(10), pad / 2) - barH;
                 Rectangle track = new Rectangle(c.X + pad, barY, c.Width - 2 * pad, barH);
@@ -159,6 +172,36 @@ namespace Deck
                 Size bs = Measure(g, big, bigFont);
                 DrawStr(g, big, bigFont, !r.On ? Theme.TextDim : r.Ready ? Theme.Yellow : Theme.Text, c.X + (c.Width - bs.Width) / 2, areaTop + (areaH - bs.Height) / 2);
             }
+        }
+
+        // What a card says at its top right, from the most (0) to nothing (3).
+        const int NoDetail = 3;
+
+        static string Detail(Reminder r, int level)
+        {
+            if (level >= NoDetail) return "";
+            string length = r.Length() + (r.Repeat ? L.T(", en boucle") : "");
+            string key = level == 0 && r.Hotkey.Length > 0 ? "  ·  " + Hotkeys.Display(r.Hotkey) : "";
+            if (!r.On || r.Ready) return length + key;   // nothing is running, so there is no end to give
+            string end = L.T("fin ") + r.Next.ToString("HH:mm");
+            return level == 2 ? end : length + "  ·  " + end + key;
+        }
+
+        static Font NameFont(Rectangle c) { return Theme.Sized(true, Math.Max(Theme.Px(14), Math.Min(Theme.Px(30), c.Height / 10))); }
+        static Font SmallFont(Rectangle c) { return Theme.Sized(false, Math.Max(Theme.Px(12), Math.Min(Theme.Px(22), c.Height / 14))); }
+
+        // The most this card can say at its top right with its name still shown in full.
+        static int DetailLevel(Graphics g, Reminder r, Rectangle c)
+        {
+            Font nameFont = NameFont(c), smallFont = SmallFont(c);
+            Size ns = Measure(g, r.Name, nameFont);
+            int dot = Math.Max(Theme.Px(8), ns.Height / 3);
+            int room = c.Right - Pad(c) - (c.X + Pad(c) + dot + Math.Max(Theme.Px(8), dot)) - ns.Width - Theme.Px(12);
+            for (int level = 0; level < NoDetail; level++)
+            {
+                if (Measure(g, Detail(r, level), smallFont).Width <= room) return level;
+            }
+            return NoDetail;
         }
 
         static void Icon(Graphics g, Rectangle r, string glyph, bool lit, int box)

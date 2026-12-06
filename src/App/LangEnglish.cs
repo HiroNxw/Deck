@@ -65,6 +65,7 @@ namespace Deck
             d["Appuie sur les touches…"] = "Press the keys…";
             d["Après la connexion, ouvrir\u00a0:"] = "After sign-in, open:";
             d["Arguments (facultatif)"] = "Arguments (optional)";
+            d["Arrêter ce minuteur"] = "Stop this timer";
             d["Arrêté"] = "Off";
             d["Aucun"] = "None";
             d["Aucun compte pour l'instant. Ajoutes-en un ci-dessous."] = "No accounts yet. Add one below.";
@@ -105,6 +106,7 @@ namespace Deck
             d["Choisir un programme ou un raccourci"] = "Choose a program or a shortcut";
             d["Cible"] = "Target";
             d["Clair"] = "Light";
+            d["Clique pour relancer"] = "Click to restart";
             d["Clique sur un compte pour t'y connecter (le jeu en cours est fermé). Glisse une ligne pour changer l'ordre."] = "Click an account to sign in to it (a running game is closed). Drag a row to change the order.";
             d["Clique sur un périphérique pour en faire celui par défaut de Windows."] = "Click a device to make it the Windows default.";
             d["Clique sur un raccourci pour le lancer. Glisse une ligne pour la déplacer, ou dépose un fichier ici pour l'ajouter."] = "Click a shortcut to start it. Drag a row to move it, or drop a file here to add it.";
@@ -212,6 +214,7 @@ namespace Deck
             d["La connexion enregistrée de ce compte est illisible. Connecte-toi dans le Riot Client en cochant «\u00a0Rester connecté\u00a0», puis enregistre-la de nouveau."] = "This account's saved sign-in can't be read. Sign in in the Riot Client with \"Stay signed in\" ticked, then save it again.";
             d["La connexion enregistrée n'est plus valable. Connecte-toi dans le Riot Client en cochant «\u00a0Rester connecté\u00a0», puis enregistre-la de nouveau (crayon du compte)."] = "The saved sign-in is no longer valid. Sign in in the Riot Client with \"Stay signed in\" ticked, then save it again (the account's pencil).";
             d["La connexion mémorisée par le Riot Client est trop volumineuse pour être enregistrée."] = "The sign-in remembered by the Riot Client is too large to save.";
+            d["La fenêtre revient là où tu l'avais laissée (écran, place et taille), même après un redémarrage."] = "The window comes back where you left it (screen, place and size), even after a restart.";
             d["La liste est pleine."] = "The list is full.";
             d["La mise à jour a échoué\u00a0: "] = "The update failed: ";
             d["La notification Deck reste affichée (secondes)"] = "Deck's notification stays for (seconds)";
@@ -220,6 +223,7 @@ namespace Deck
             d["La température du processeur demande un pilote que Deck n'installe pas\u00a0: Windows Defender signale ce type de pilote et un anti-triche peut le refuser."] = "The processor temperature needs a driver that Deck does not install: Windows Defender flags that kind of driver and an anti-cheat can refuse it.";
             d["La version "] = "Version ";
             d["Laboratoire voisin"] = "Laboratory next door";
+            d["Laisse la souris sur une icône pour voir ce qu'elle fait ; les notifications apparaissent et s'effacent en fondu."] = "Rest the mouse on an icon to see what it does; notifications fade in and out.";
             d["Laisser vide pour garder le mot de passe enregistré"] = "Leave empty to keep the saved password";
             d["Lampe UV"] = "UV Lamp";
             d["Lancement impossible"] = "Couldn't start the game";
@@ -262,6 +266,7 @@ namespace Deck
             d["Minuteurs"] = "Timers";
             d["Minuteurs : la notification reste 10 secondes, durée réglable dans les paramètres."] = "Timers: the notification stays 10 seconds, and the length can be changed in the settings.";
             d["Minuteurs : raccourci pour relancer, notification avec boutons, mention Discord, compte à rebours flottant."] = "Timers: shortcut to restart, notification with buttons, Discord mention, floating countdown.";
+            d["Minuteurs en grand : l'heure de fin sur chaque carte, et « Clique pour relancer » quand c'est prêt."] = "Large timers: the end time on every card, and \"Click to restart\" once it is ready.";
             d["Minuteurs en grand : le bouton Ajouter propose aussi les minuteurs ROB RUN tout prêts, et les cartes prennent toute la largeur."] = "Large timers: the Add button also offers the ready-made ROB RUN timers, and the cards use the full width.";
             d["Minuteurs en grand : une carte par minuteur qui remplit la fenêtre, lisible de loin ou sur un second écran. Bouton Grand / Liste en haut à droite."] = "Large timers: one card per timer filling the window, readable from far away or on a second screen. Large / List button at the top right.";
             d["Mise à jour disponible"] = "Update available";
@@ -269,6 +274,7 @@ namespace Deck
             d["Modifier le compte"] = "Edit account";
             d["Modifier le minuteur"] = "Edit timer";
             d["Modifier le raccourci"] = "Edit shortcut";
+            d["Modifier ou supprimer"] = "Edit or delete";
             d["Modules"] = "Modules";
             d["Mot de passe"] = "Password";
             d["Moyenne"] = "Average";
@@ -321,7 +327,9 @@ namespace Deck
             d["Redémarrage du Riot Client…"] = "Restarting the Riot Client…";
             d["Relancer"] = "Restart";
             d["Relancer automatiquement"] = "Start again by itself";
+            d["Relancer maintenant"] = "Restart now";
             d["Relancé : "] = "Restarted: ";
+            d["Remettre en marche"] = "Turn back on";
             d["Remplacer tes réglages actuels par ceux de ce fichier\u00a0? Deck redémarre juste après. Les comptes et les mots de passe ne sont pas concernés."] = "Replace your current settings with the ones in this file? Deck restarts right after. Accounts and passwords are not affected.";
             d["Remplacer tous tes réglages actuels par ceux de cette sauvegarde\u00a0? Deck redémarre juste après. Les mots de passe enregistrés ne sont pas concernés."] = "Replace all your current settings with the ones in this backup? Deck restarts right after. Saved passwords are not affected.";
             d["Remplissage de l'écran de connexion…"] = "Filling in the sign-in screen…";
@@ -393,6 +401,7 @@ namespace Deck
             d["Un identifiant Discord est un long nombre. Dans Discord : Paramètres > Avancés > Mode développeur, puis clic droit sur ton nom > Copier l'identifiant."] = "A Discord user ID is a long number. In Discord: Settings > Advanced > Developer Mode, then right-click your name > Copy User ID.";
             d["Un minuteur ne peut pas dépasser 7 jours."] = "The longest a timer can be is 7 days.";
             d["Un module désactivé ne fait rien en arrière-plan et disparaît de la barre latérale et du menu."] = "A module that is off does nothing in the background and is hidden from the sidebar and the tray menu.";
+            d["Un point jaune à côté de Minuteurs dans le menu quand un minuteur est prêt."] = "A yellow dot next to Timers in the menu when a timer is ready.";
             d["Un point par seconde."] = "One point per second.";
             d["Un programme, un raccourci ou steam://rungameid/…"] = "A program, a shortcut or steam://rungameid/…";
             d["Une copie est gardée à chaque lancement de Deck (les 10 dernières)."] = "A copy is kept at every start of Deck (the last 10).";
@@ -428,6 +437,7 @@ namespace Deck
             d["dernière heure"] = "last hour";
             d["dernière minute"] = "last minute";
             d["et leur origine."] = "the time and where they came from.";
+            d["fin "] = "ends ";
             d["heures"] = "hours";
             d["introuvable"] = "not found";
             d["minutes"] = "minutes";

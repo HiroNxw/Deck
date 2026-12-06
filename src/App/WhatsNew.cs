@@ -21,6 +21,14 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.5";
+            s.Lines.Add(L.T("La fenêtre revient là où tu l'avais laissée (écran, place et taille), même après un redémarrage."));
+            s.Lines.Add(L.T("Minuteurs en grand : l'heure de fin sur chaque carte, et « Clique pour relancer » quand c'est prêt."));
+            s.Lines.Add(L.T("Un point jaune à côté de Minuteurs dans le menu quand un minuteur est prêt."));
+            s.Lines.Add(L.T("Laisse la souris sur une icône pour voir ce qu'elle fait ; les notifications apparaissent et s'effacent en fondu."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.4";
             s.Lines.Add(L.T("Notifications Deck : une barre montre le temps restant avant qu'elles disparaissent, et un bouton Ignorer les ferme tout de suite."));
             s.Lines.Add(L.T("Minuteurs : la notification reste 10 secondes, durée réglable dans les paramètres."));

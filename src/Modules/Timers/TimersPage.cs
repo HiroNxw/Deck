@@ -216,6 +216,18 @@ namespace Deck
         }
     }
 
+    // What the icons of a timer's row or card do, for the label that appears under the mouse.
+    static class TimerHints
+    {
+        public static string For(Reminder r, bool restart, bool pencil, bool toggle)
+        {
+            if (restart) return L.T("Relancer maintenant");
+            if (pencil) return L.T("Modifier ou supprimer");
+            if (toggle) return r.On ? L.T("Arrêter ce minuteur") : L.T("Remettre en marche");
+            return null;
+        }
+    }
+
     // One row per timer: a dot (green while running, yellow when ready), the name, its length,
     // the time left, then restart, edit and an on/off switch.
     class TimerList : Canvas
@@ -254,6 +266,7 @@ namespace Deck
             hoverRow = row;
             hoverPart = part;
             Cursor = part != None ? Cursors.Hand : Cursors.Default;
+            Hint.Set(this, row < 0 ? null : TimerHints.For(Items[row], part == Restart, part == Pencil, part == Toggle));
             Invalidate();
         }
 
@@ -264,6 +277,7 @@ namespace Deck
         {
             base.OnMouseClick(e);
             Track(e.Location);
+            Hint.Clear();
             if (e.Button != MouseButtons.Left || hoverRow < 0) return;
             Reminder r = Items[hoverRow];
             if (hoverPart == Toggle && Toggled != null) Toggled(r);

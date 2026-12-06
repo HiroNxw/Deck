@@ -23,6 +23,12 @@ namespace Deck
         // that is dragged to another screen, but not one that is created or sits hidden on it.
         float sizedFor;
 
+        // The place the window was given back from the settings, and the scaling that place is
+        // for, until the user moves or resizes the window. See RestorePlace.
+        Rectangle wanted;
+        float wantedScale;
+        bool placeTried;
+
         public MainWindow(DeckApp app)
         {
             this.app = app;
@@ -50,7 +56,7 @@ namespace Deck
         void FillSidebar()
         {
             sidebar.Clear();
-            foreach (IModule m in app.ActiveModules()) sidebar.Add(m.Id, m.Title, m.Glyph, false);
+            foreach (IModule m in app.ActiveModules()) sidebar.Add(m.Id, m.Title, m.Glyph, false).Watch = m as INeedsAttention;
             sidebar.Add(SettingsId, L.T("Paramètres"), "", true);
         }
 
@@ -128,6 +134,9 @@ namespace Deck
             }
         }
 
+        // A module's wish for a dot in the sidebar may have changed.
+        public void AttentionChanged() { sidebar.Invalidate(); }
+
         // With the Settings page showing: scrolls it to a module's section.
         public void ScrollSettingsTo(string moduleId)
         {
@@ -175,11 +184,81 @@ namespace Deck
                 Log.Note("screen scaling for the window: " + Math.Round(scale * 100) + "%, suggested " + (r.Right - r.Left) + "x" + (r.Bottom - r.Top) + " at " + r.Left + "," + r.Top + " (window was " + Width + "x" + Height + ")");
                 app.Rescale(scale);
                 sizedFor = scale;
+                // Windows suggests a size worked out from the old one. A window that was just put
+                // back where it was last time already has the right size for this screen.
+                if (!wanted.IsEmpty && Math.Abs(scale - wantedScale) < 0.01f) r = Native.RECT.From(wanted);
                 Native.SetWindowPos(Handle, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, 0x0014);   // keep its place in front/behind, don't activate
                 m.Result = IntPtr.Zero;
                 return;
             }
             base.WndProc(ref m);
+        }
+
+        // ---------- where the window was ----------
+        // Deck remembers the screen, place and size of its window, so that a window kept on a
+        // second screen is still there after Deck or the PC restarts.
+
+        // Before the window is first shown. Does nothing when there is no saved place, or when
+        // the screen it was on is no longer there.
+        public void RestorePlace()
+        {
+            if (placeTried) return;
+            placeTried = true;
+            ApplyPlace(app.Cfg.Get("window.Place", ""));
+        }
+
+        // place: "x,y,width,height,scaling in percent,1 when maximised". False when it isn't used.
+        internal bool ApplyPlace(string place)
+        {
+            string[] p = place.Split(',');
+            int x, y, w, h, percent;
+            if (p.Length < 6 || !int.TryParse(p[0], out x) || !int.TryParse(p[1], out y) || !int.TryParse(p[2], out w) || !int.TryParse(p[3], out h) || !int.TryParse(p[4], out percent)) return false;
+            if (w < 300 || h < 200 || percent < 50 || percent > 500) return false;
+            Point centre = new Point(x + w / 2, y + h / 2);
+            Screen screen = null;
+            foreach (Screen s in Screen.AllScreens) if (s.Bounds.Contains(centre)) screen = s;
+            if (screen == null) return false;
+
+            // The size was saved in that screen's pixels. If its scaling was changed since, the
+            // size follows; and the window is kept on the screen.
+            float scale = Native.ScaleAt(centre);
+            if (scale <= 0) scale = percent / 100f;
+            float ratio = scale / (percent / 100f);
+            Rectangle wa = screen.WorkingArea;
+            int edge = (int)(10 * scale);   // a window's own frame reaches a few pixels past what is seen of it
+            int fw = Math.Min((int)Math.Round(w * ratio), wa.Width + 2 * edge), fh = Math.Min((int)Math.Round(h * ratio), wa.Height + 2 * edge);
+            int fx = Math.Max(wa.Left - edge, Math.Min(x, wa.Right + edge - fw)), fy = Math.Max(wa.Top, Math.Min(y, wa.Bottom + edge - fh));
+            wanted = new Rectangle(fx, fy, fw, fh);
+            wantedScale = scale;
+
+            StartPosition = FormStartPosition.Manual;
+            IntPtr handle = Handle;   // the window exists from here on, so Windows knows which screen it is on
+            Bounds = wanted;          // on a screen with another scaling, Windows may answer with WM_DPICHANGED
+            if (Math.Abs(Native.ScaleOf(handle) - scale) < 0.01f)
+            {
+                app.Rescale(scale);
+                sizedFor = scale;
+                Bounds = wanted;      // once more, now that the smallest allowed size is the one for this screen
+            }
+            if (p[5] == "1") WindowState = FormWindowState.Maximized;
+            return true;
+        }
+
+        void SavePlace()
+        {
+            if (!app.FollowsScreens || !Visible || WindowState == FormWindowState.Minimized) return;
+            bool max = WindowState == FormWindowState.Maximized;
+            Rectangle r = max ? RestoreBounds : Bounds;
+            if (r.Width < 300 || r.Height < 200) return;
+            app.Cfg.Set("window.Place", r.X + "," + r.Y + "," + r.Width + "," + r.Height + "," + (int)Math.Round(sizedFor * 100) + "," + (max ? "1" : "0"));
+        }
+
+        // The user has finished moving or resizing the window.
+        protected override void OnResizeEnd(EventArgs e)
+        {
+            base.OnResizeEnd(e);
+            wanted = Rectangle.Empty;
+            SavePlace();
         }
 
         void DoLayout()
@@ -190,7 +269,18 @@ namespace Deck
             host.Bounds = new Rectangle(sw, 0, Math.Max(10, ClientSize.Width - sw), ClientSize.Height);
         }
 
-        protected override void OnResize(EventArgs e) { base.OnResize(e); DoLayout(); }
+        FormWindowState lastState = FormWindowState.Normal;
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            DoLayout();
+            if (WindowState != lastState)   // maximised or put back: that is part of where the window is
+            {
+                lastState = WindowState;
+                SavePlace();
+            }
+        }
 
         protected override void OnHandleCreated(EventArgs e)
         {
@@ -211,6 +301,7 @@ namespace Deck
             if (!AllowClose && e.CloseReason == CloseReason.UserClosing)
             {
                 e.Cancel = true;
+                SavePlace();
                 Hide();
                 app.WindowHidden();
             }
@@ -221,10 +312,11 @@ namespace Deck
     // The navigation column on the left.
     class Sidebar : Canvas
     {
-        class Entry
+        public class Entry
         {
             public string Id, Title, Glyph;
             public bool Bottom;
+            public INeedsAttention Watch;   // draws a dot next to the name while it asks for one
         }
 
         readonly List<Entry> entries = new List<Entry>();
@@ -239,11 +331,12 @@ namespace Deck
             hover = -1;
         }
 
-        public void Add(string id, string title, string glyph, bool bottom)
+        public Entry Add(string id, string title, string glyph, bool bottom)
         {
             Entry e = new Entry();
             e.Id = id; e.Title = title; e.Glyph = glyph; e.Bottom = bottom;
             entries.Add(e);
+            return e;
         }
 
         public void Select(string id)
@@ -305,6 +398,11 @@ namespace Deck
                 Font f = on ? Theme.BodyBold : Theme.Body;
                 Size ts = Measure(g, en.Title, f);
                 DrawStr(g, en.Title, f, fg, r.X + Theme.Px(38), r.Y + (r.Height - ts.Height) / 2 - 1);
+                if (en.Watch != null && en.Watch.NeedsAttention)
+                {
+                    int d = Theme.Px(8);
+                    using (SolidBrush dot = new SolidBrush(Theme.Yellow)) g.FillEllipse(dot, r.Right - Theme.Px(12) - d, r.Y + (r.Height - d) / 2, d, d);
+                }
             }
         }
     }

@@ -169,7 +169,7 @@ namespace Deck
         }
     }
 
-    class TimersModule : IModule
+    class TimersModule : IModule, INeedsAttention
     {
         public const int MaxMinutes = 7 * 24 * 60;
 
@@ -189,6 +189,16 @@ namespace Deck
         // Raised when a timer was added, changed, removed or ran out, or the floating countdown
         // was switched on or off.
         public event Action Changed;
+
+        // A dot next to "Minuteurs" in the sidebar while a timer waits to be started again.
+        public bool NeedsAttention
+        {
+            get
+            {
+                foreach (Reminder r in Items) if (r.On && r.Ready) return true;
+                return false;
+            }
+        }
 
         public TimersModule()
         {
@@ -413,6 +423,7 @@ namespace Deck
             Save();
             if (keys) RegisterHotkeys();
             UpdateWidget();
+            if (app.Window != null) app.Window.AttentionChanged();
             if (Changed != null) Changed();
         }
 

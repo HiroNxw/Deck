@@ -17,4 +17,10 @@ namespace Deck
         void AddSettings(SettingsBuilder settings);        // its rows on the Settings page (may add none)
         void AddTrayItems(TrayMenu menu);                  // its entries in the tray menu (may add none)
     }
+
+    // A module can ask for a dot next to its name in the sidebar (a timer is ready, say).
+    interface INeedsAttention
+    {
+        bool NeedsAttention { get; }
+    }
 }

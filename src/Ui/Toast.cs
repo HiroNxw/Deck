@@ -28,6 +28,7 @@ namespace Deck
         readonly float total;           // how long the card stays, in milliseconds
         float left;                     // how much of that is left
         DateTime lastTick;
+        float age;                      // milliseconds since it appeared
         int hover = None;
         bool ownBorder = true, closed;
 
@@ -39,6 +40,7 @@ namespace Deck
             Toast t = new Toast(title, text, seconds, labels, actions, click);
             open.Add(t);
             Restack();
+            t.Opacity = 0.05;   // it fades in
             t.Show();
         }
 
@@ -99,10 +101,14 @@ namespace Deck
                 DateTime now = DateTime.UtcNow;
                 float passed = (float)(now - lastTick).TotalMilliseconds;
                 lastTick = now;
-                if (Bounds.Contains(Cursor.Position)) return;   // it waits while the mouse is on it
-                left -= Math.Min(passed, 500f);                 // a hiccup of the PC never eats the whole time
+                age += passed;
+                bool waiting = Bounds.Contains(Cursor.Position);   // it waits while the mouse is on it
+                if (!waiting) left -= Math.Min(passed, 500f);      // a hiccup of the PC never eats the whole time
                 if (left <= 0) { Dismiss(); return; }
-                Invalidate(BarRect);
+                // Fades in when it appears, and out over its last moments.
+                double see = Math.Min(0.99, Math.Min(age / 160.0, waiting ? 1.0 : left / 300.0));
+                if (Math.Abs(Opacity - see) > 0.01) Opacity = Math.Max(0.05, see);
+                if (!waiting) Invalidate(BarRect);
             };
             life.Start();
         }

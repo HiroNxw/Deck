@@ -99,7 +99,11 @@ namespace Deck
 
         // ---------- screens ----------
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
-        [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] public struct RECT
+        {
+            public int Left, Top, Right, Bottom;
+            public static RECT From(System.Drawing.Rectangle r) { RECT x; x.Left = r.Left; x.Top = r.Top; x.Right = r.Right; x.Bottom = r.Bottom; return x; }
+        }
         public const int WM_DPICHANGED = 0x02E0;
 
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);

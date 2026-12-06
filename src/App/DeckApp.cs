@@ -15,6 +15,7 @@ namespace Deck
         public string SnapshotDir;      // --snapshot <folder>: save pictures of every page there and exit
         public float Scale;             // --scale: draw the snapshot as on a screen at this scaling (0 = this screen's)
         public string Language;         // --lang: the snapshot's language (null = French)
+        public bool PlaceTest;          // --place: with --snapshot, check that the window's saved place is given back on every screen (nothing is shown)
         public bool ScreenTest;         // --screens: with --snapshot, move the real window across the screens and record what happens
     }
 
@@ -43,7 +44,7 @@ namespace Deck
             // A copy of the settings as they were at this start, so a bad change can be undone.
             if (!snapshot) Cfg.Backup(BackupDir, 10);
             Hotkeys.Active = !snapshot;
-            FollowsScreens = !snapshot || options.ScreenTest;
+            FollowsScreens = !snapshot || options.ScreenTest || options.PlaceTest;
 
             if (!snapshot && Cfg.Get("app.Language", "").Length == 0) Cfg.Set("app.Language", L.Code);
 
@@ -90,7 +91,8 @@ namespace Deck
             }
             Application.ApplicationExit += delegate { StopModules(); };
 
-            if (snapshot) Snapshot.Schedule(this, options.SnapshotDir, options.ScreenTest);
+            if (snapshot && options.PlaceTest) Snapshot.SchedulePlaceTest(this, options.SnapshotDir);
+            else if (snapshot) Snapshot.Schedule(this, options.SnapshotDir, options.ScreenTest);
             else
             {
                 // Look for a new version half a minute after starting, then once a day.
@@ -302,7 +304,11 @@ namespace Deck
         {
             if (!Window.Visible)
             {
-                if (FollowsScreens) Window.FitScreen();
+                if (FollowsScreens)
+                {
+                    Window.RestorePlace();   // the first time: back where it was when Deck last ran
+                    Window.FitScreen();
+                }
                 Window.Show();
             }
             if (Window.WindowState == FormWindowState.Minimized) Window.WindowState = FormWindowState.Normal;
