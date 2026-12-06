@@ -9,13 +9,14 @@ using System.Windows.Forms;
 
 namespace Deck
 {
-    class TimersPage : Control
+    class TimersPage : Panel
     {
         readonly TimersModule module;
         readonly DeckApp app;
         readonly Txt title, subtitle, listLabel, actionsLabel, gameLabel;
-        readonly Btn add, widgetRow, addTax, addGrow;
+        readonly Btn add, widgetRow, addTax, addGrow, addReactor, addFreezer;
         readonly TimerList list = new TimerList();
+        readonly Control bottom = new Control();
         readonly System.Windows.Forms.Timer second = new System.Windows.Forms.Timer();
 
         public TimersPage(TimersModule module, DeckApp app)
@@ -44,9 +45,12 @@ namespace Deck
             gameLabel = new Txt("ROB RUN", Theme.Label, Tone.Dim);
             addTax = Row(L.T("Minuteur taxe (1 heure)"), Reminder.Tax);
             addGrow = Row(L.T("Minuteur drogue (table de culture, selon les modifications)"), Reminder.Grow);
+            addReactor = Row(L.T("Minuteur réacteur (labo, selon le niveau du réacteur)"), Reminder.Reactor);
+            addFreezer = Row(L.T("Minuteur congélateur (labo, selon les améliorations)"), Reminder.Freezer);
+            AutoScroll = true;   // many timers scroll instead of running off the window
 
             Controls.Add(title); Controls.Add(subtitle); Controls.Add(listLabel); Controls.Add(list);
-            Controls.Add(actionsLabel); Controls.Add(gameLabel);
+            Controls.Add(actionsLabel); Controls.Add(gameLabel); Controls.Add(bottom);
             DoLayout();
 
             module.Changed += OnChanged;
@@ -110,10 +114,11 @@ namespace Deck
 
         void DoLayout()
         {
-            if (title == null || addGrow == null || widgetRow == null || Width < 50) return;
+            if (title == null || addFreezer == null || widgetRow == null || Width < 50) return;
             int m = Theme.Px(28), w = Math.Min(ClientSize.Width - 2 * m, Theme.Px(560));
             int inset = Theme.Px(10);
-            title.Location = new Point(m, Theme.Px(22));
+            int top = AutoScrollPosition.Y;   // 0, or negative once the page is scrolled down
+            title.Location = new Point(m, top + Theme.Px(22));
             subtitle.Location = new Point(m, title.Bottom + Theme.Px(4));
 
             int y = subtitle.Bottom + Theme.Px(26);
@@ -130,8 +135,21 @@ namespace Deck
 
             gameLabel.Location = new Point(m, y);
             y = gameLabel.Bottom + Theme.Px(8);
-            addTax.Bounds = new Rectangle(m - inset, y, w + 2 * inset, addTax.Height);
-            addGrow.Bounds = new Rectangle(m - inset, addTax.Bottom + Theme.Px(2), w + 2 * inset, addGrow.Height);
+            foreach (Btn row in new Btn[] { addTax, addGrow, addReactor, addFreezer })
+            {
+                row.Bounds = new Rectangle(m - inset, y, w + 2 * inset, row.Height);
+                y = row.Bottom + Theme.Px(2);
+            }
+            bottom.Bounds = new Rectangle(0, y, 1, Theme.Px(20));   // room under the last row when the page scrolls
+        }
+
+        // A scrolling panel jumps to whichever control takes the focus; this one stays put.
+        protected override Point ScrollToControl(Control activeControl) { return DisplayRectangle.Location; }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Native.StyleScrollBars(Handle, Theme.Dark);
         }
     }
 
@@ -249,13 +267,15 @@ namespace Deck
         }
     }
 
-    // Adds a timer, or changes or removes one. A grow-table timer also shows the table's
-    // modifications: ticking them works out the minutes.
+    // Adds a timer, or changes or removes one. A ready-made ROB RUN timer also shows its choices
+    // (the grow table's modifications, the reactor's tier, the freezer's upgrades): ticking
+    // them works out the minutes.
     class TimerDialog : DialogForm
     {
         readonly TextInput name, amount;
         readonly Btn minutes, hours;
-        readonly Btn[] mods = new Btn[RobRun.GrowMods.Length];
+        readonly Btn[] mods;
+        readonly string kind;
         readonly Switch repeat;
         readonly HotkeyBox hotkey;
         readonly Para error;
@@ -269,14 +289,16 @@ namespace Deck
 
         public TimerDialog(Reminder editing, string kind) : this(editing, kind, null, "") { }
 
-        // editing: the timer to change, or null to add one. kind: Reminder.Custom, Tax or Grow.
+        // editing: the timer to change, or null to add one. kind: one of Reminder's kinds.
         public TimerDialog(Reminder editing, string kind, Hotkeys hotkeys, string hotkeyId) : base(editing == null ? L.T("Ajouter un minuteur") : L.T("Modifier le minuteur"))
         {
             this.hotkeys = hotkeys;
             this.hotkeyId = hotkeyId;
             int m = Theme.Px(22), width = Theme.Px(470), inner = width - 2 * m;
             int y = m;
-            bool grow = kind == Reminder.Grow;
+            this.kind = kind;
+            string[] options = RobRun.Options(kind);
+            mods = new Btn[options.Length];
 
             y = Caption(L.T("Nom"), m, y);
             name = new TextInput(inner);
@@ -285,16 +307,30 @@ namespace Deck
             Controls.Add(name);
             y = name.Bottom + Theme.Px(14);
 
-            if (grow)
+            if (options.Length > 0)
             {
-                y = Caption(L.T("Modifications de la table de culture"), m, y);
-                int x = m;
+                y = Caption(RobRun.OptionsCaption(kind), m, y);
+                int x = m, either = RobRun.EitherOr(kind);
                 for (int i = 0; i < mods.Length; i++)
                 {
-                    Btn b = new Btn(RobRun.GrowModName(i) + "  -" + RobRun.GrowPercent[i] + "%", BtnKind.Outline);
+                    Btn b = new Btn(options[i], BtnKind.Outline);
+                    int index = i;
                     b.Width = b.PreferredWidth() - Theme.Px(8);
+                    if (x > m && x + b.Width > m + inner)   // the row is full: go on below
+                    {
+                        x = m;
+                        y += Theme.Px(32) + Theme.Px(6);
+                    }
                     b.Location = new Point(x, y);
-                    b.Click += delegate { b.SetChecked(!b.Checked); ShowGrowTime(); };
+                    b.Click += delegate
+                    {
+                        if (index < either)
+                        {
+                            for (int k = 0; k < either; k++) mods[k].SetChecked(k == index);   // one tier at a time
+                        }
+                        else b.SetChecked(!b.Checked);
+                        ShowMinutes(RobRun.Minutes(this.kind, TickedMods()));
+                    };
                     Controls.Add(b);
                     mods[i] = b;
                     x += b.Width + Theme.Px(6);
@@ -302,7 +338,7 @@ namespace Deck
                 y += Theme.Px(32) + Theme.Px(14);
             }
 
-            y = Caption(grow ? L.T("Temps de pousse (suit les modifications, modifiable)") : L.T("Durée"), m, y);
+            y = Caption(RobRun.LengthCaption(kind), m, y);
             amount = new TextInput(Theme.Px(84));
             amount.Box.MaxLength = 5;
             amount.Location = new Point(m, y);
@@ -338,11 +374,12 @@ namespace Deck
             y = hotkey.Bottom + Theme.Px(10);
 
             // Starting values: the timer being edited, or the defaults for its kind.
-            int startMinutes = editing != null ? editing.Minutes : kind == Reminder.Custom ? 60 : kind == Reminder.Tax ? RobRun.TaxMinutes : RobRun.GrowMinutes(0);
-            name.Value = editing != null ? editing.Name : kind == Reminder.Tax ? L.T("Minuteur taxe") : grow ? L.T("Minuteur drogue") : "";
-            if (kind == Reminder.Custom) name.Placeholder = L.T("Rappel de quoi ?");
+            int startMods = editing != null ? editing.Mods : RobRun.DefaultMods(kind);
+            int startMinutes = editing != null ? editing.Minutes : kind == Reminder.Custom ? 60 : RobRun.Minutes(kind, startMods);
+            name.Value = editing != null ? editing.Name : RobRun.DefaultName(kind);
+            if (kind == Reminder.Custom) name.Placeholder = L.T("Rappel de quoi\u00a0?");
             repeat.Checked = editing != null ? editing.Repeat : kind == Reminder.Custom;
-            for (int i = 0; grow && i < mods.Length; i++) mods[i].Checked = editing != null && (editing.Mods & (1 << i)) != 0;
+            for (int i = 0; i < mods.Length; i++) mods[i].Checked = (startMods & (1 << i)) != 0;
             ShowMinutes(startMinutes);
 
             error = Paragraph("", m, y, inner, Tone.Error);
@@ -390,8 +427,6 @@ namespace Deck
             }
             return value;
         }
-
-        void ShowGrowTime() { ShowMinutes(RobRun.GrowMinutes(TickedMods())); }
 
         // Puts a length in the box: in hours when it is a whole number of them, else in minutes.
         void ShowMinutes(int total)

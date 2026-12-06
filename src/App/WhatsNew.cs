@@ -21,6 +21,12 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.1";
+            s.Lines.Add(L.T("ROB RUN : minuteurs du labo, réacteur chimique (selon son niveau) et congélateur (selon ses améliorations)."));
+            s.Lines.Add(L.T("La page Minuteurs défile quand il y a beaucoup de minuteurs."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.0";
             s.Lines.Add(L.T("Cette fenêtre : les nouveautés s'affichent une fois après chaque mise à jour."));
             s.Lines.Add(L.T("Barre de progression pendant l'installation et le téléchargement d'une mise à jour."));

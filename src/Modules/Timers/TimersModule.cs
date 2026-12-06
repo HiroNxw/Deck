@@ -26,6 +26,17 @@ namespace Deck
     // time = 60 min x (1 - sum). Two fan sites report checking that in game; one guide instead
     // gives about 40 minutes with all three. The minutes stay editable on every timer.
     // Looked up 6 Dec 2026.
+    //
+    // Chemical lab (the "hard drugs" chain: reagents > reactor > freezer > crystals):
+    // Chemical Reactor: its cycles are in the game's data. Tier I runs 4 cycles of 900 s (60 min
+    // for a full run), tier II 6 of 530 s (53 min), tier III 8 of 337 s (45 min). The reactor's
+    // own upgrades change the quality of what comes out, not the time.
+    // Industrial Freezer: the game shows no timer; players measure about 30 minutes a load (its
+    // tick is 360 s). The Improved Evaporator and the Quality Refrigerant freeze 11.7% and 13%
+    // faster. A bigger freezer holds more, it is not faster.
+    // A Laboratory building next to the base makes reactor and freezer 20% faster.
+    // How the freezer's bonuses combine is not published; they are added up here like the grow
+    // table's, and every time is rounded up so a reminder never comes early.
     static class RobRun
     {
         public const int TaxMinutes = 60;
@@ -39,6 +50,77 @@ namespace Deck
             if (i == 0) return L.T("Ventilateur");
             if (i == 1) return L.T("Pompe à eau");
             return L.T("Lampe UV");
+        }
+
+        // ---------- the choices of each ready-made timer ----------
+        // A timer's Mods is one bit per choice shown in its dialog, in the order of Options.
+
+        static readonly int[] ReactorSeconds = { 4 * 900, 6 * 530, 8 * 337 };   // a full run, tier I to III
+        const int FreezerBaseMinutes = 30;
+        static readonly int[] FreezerPerMille = { 117, 130, 200 };              // evaporator, refrigerant, laboratory next door
+
+        // The buttons for a kind of timer, or none.
+        public static string[] Options(string kind)
+        {
+            if (kind == Reminder.Grow) return new string[] { GrowModName(0) + "  -12%", GrowModName(1) + "  -14%", GrowModName(2) + "  -24%" };
+            if (kind == Reminder.Reactor) return new string[] { L.T("Réacteur I"), L.T("Réacteur II"), L.T("Réacteur III"), L.T("Laboratoire voisin") + "  -20%" };
+            if (kind == Reminder.Freezer) return new string[] { L.T("Évaporateur") + "  -11,7%", L.T("Réfrigérant") + "  -13%", L.T("Laboratoire voisin") + "  -20%" };
+            return new string[0];
+        }
+
+        // How many of the first buttons are an either-or choice (the reactor's tier).
+        public static int EitherOr(string kind) { return kind == Reminder.Reactor ? 3 : 0; }
+
+        // The choices a new timer of this kind starts with.
+        public static int DefaultMods(string kind) { return kind == Reminder.Reactor ? 1 : 0; }
+
+        // The length of a ready-made timer for the choices in mods.
+        public static int Minutes(string kind, int mods)
+        {
+            if (kind == Reminder.Tax) return TaxMinutes;
+            if (kind == Reminder.Grow) return GrowMinutes(mods);
+            if (kind == Reminder.Reactor)
+            {
+                int tier = (mods & 4) != 0 ? 2 : (mods & 2) != 0 ? 1 : 0;
+                double seconds = ReactorSeconds[tier] * ((mods & 8) != 0 ? 0.8 : 1.0);
+                return (int)Math.Ceiling(seconds / 60.0 - 1e-9);
+            }
+            if (kind == Reminder.Freezer)
+            {
+                int off = 0;
+                for (int i = 0; i < FreezerPerMille.Length; i++)
+                {
+                    if ((mods & (1 << i)) != 0) off += FreezerPerMille[i];
+                }
+                return (int)Math.Ceiling(FreezerBaseMinutes * (1000 - off) / 1000.0 - 1e-9);
+            }
+            return 60;
+        }
+
+        public static string DefaultName(string kind)
+        {
+            if (kind == Reminder.Tax) return L.T("Minuteur taxe");
+            if (kind == Reminder.Grow) return L.T("Minuteur drogue");
+            if (kind == Reminder.Reactor) return L.T("Minuteur réacteur");
+            if (kind == Reminder.Freezer) return L.T("Minuteur congélateur");
+            return "";
+        }
+
+        // The heading above a kind's buttons.
+        public static string OptionsCaption(string kind)
+        {
+            if (kind == Reminder.Grow) return L.T("Modifications de la table de culture");
+            if (kind == Reminder.Reactor) return L.T("Réacteur chimique");
+            return L.T("Améliorations du congélateur");
+        }
+
+        // The heading above the length, which follows the buttons.
+        public static string LengthCaption(string kind)
+        {
+            if (kind == Reminder.Grow) return L.T("Temps de pousse (suit les modifications, modifiable)");
+            if (kind == Reminder.Reactor) return L.T("Durée d'un cycle complet (suit les choix, modifiable)");
+            if (kind == Reminder.Freezer) return L.T("Temps de congélation (suit les choix, modifiable)");
+            return L.T("Durée");
         }
 
         // Grow time for the modifications in mods (bit 0 = Fan, 1 = Water Pump, 2 = UV Lamp),
@@ -56,11 +138,11 @@ namespace Deck
 
     class Reminder
     {
-        public const string Custom = "", Tax = "tax", Grow = "grow";
+        public const string Custom = "", Tax = "tax", Grow = "grow", Reactor = "reactor", Freezer = "freezer";
 
         public string Name = "";
         public string Kind = Custom;   // which ready-made timer it came from, if any
-        public int Mods;               // Grow only: the table modifications ticked (see RobRun.GrowMinutes)
+        public int Mods;               // the choices ticked for a ready-made timer, one bit each (see RobRun.Options)
         public int Minutes = 60;       // how long one round takes
         public bool Repeat = true;     // start again by itself, or wait at Ready
         public string Hotkey = "";     // key combination that restarts it ("Ctrl+Alt+T"), or "" for none

@@ -83,6 +83,8 @@ namespace Deck
             CheckTimers(timers, folder);
             timers.Add("Minuteur taxe", RobRun.TaxMinutes, Reminder.Tax, 0, false);
             timers.Add("Minuteur drogue", RobRun.GrowMinutes(7), Reminder.Grow, 7, false);
+            timers.Add(RobRun.DefaultName(Reminder.Reactor), RobRun.Minutes(Reminder.Reactor, 2 | 8), Reminder.Reactor, 2 | 8, false);
+            timers.Add(RobRun.DefaultName(Reminder.Freezer), RobRun.Minutes(Reminder.Freezer, 3), Reminder.Freezer, 3, false);
 
             RiotModule riot = app.Module<RiotModule>();
             riot.Store.Save("Main", "sample-main", "not-a-real-password");
@@ -118,6 +120,8 @@ namespace Deck
                     using (WhatsNewDialog dialog = new WhatsNewDialog(WhatsNew.Since(null))) Picture(dialog, Path.Combine(folder, look[0] + "-whats-new.png"));
                     using (UninstallDialog dialog = new UninstallDialog()) Picture(dialog, Path.Combine(folder, look[0] + "-uninstall-dialog.png"));
                     using (TimerWidget countdown = new TimerWidget(timers, app, Look.For(Theme.Scale))) Picture(countdown, Path.Combine(folder, look[0] + "-timer-widget.png"));
+                    using (TimerDialog dialog = new TimerDialog(timers.Items[2], Reminder.Reactor)) Picture(dialog, Path.Combine(folder, look[0] + "-timer-reactor-dialog.png"));
+                    using (TimerDialog dialog = new TimerDialog(timers.Items[3], Reminder.Freezer)) Picture(dialog, Path.Combine(folder, look[0] + "-timer-freezer-dialog.png"));
                     using (TimerDialog dialog = new TimerDialog(timers.Items[1], Reminder.Grow))
                     {
                         dialog.StartPosition = FormStartPosition.Manual;
@@ -216,7 +220,11 @@ namespace Deck
                 "timer that waits: ready = " + waits.Ready + "\r\n" +
                 "timer that repeats: ready = " + repeats.Ready + ", next round in " + Math.Round((repeats.Next - DateTime.Now).TotalMinutes, 1) + " min (expected about 5)\r\n" +
                 "grow times: none " + RobRun.GrowMinutes(0) + ", fan " + RobRun.GrowMinutes(1) + ", pump " + RobRun.GrowMinutes(2) + ", uv " + RobRun.GrowMinutes(4) +
-                ", fan+pump " + RobRun.GrowMinutes(3) + ", fan+uv " + RobRun.GrowMinutes(5) + ", pump+uv " + RobRun.GrowMinutes(6) + ", all " + RobRun.GrowMinutes(7) + "\r\n");
+                ", fan+pump " + RobRun.GrowMinutes(3) + ", fan+uv " + RobRun.GrowMinutes(5) + ", pump+uv " + RobRun.GrowMinutes(6) + ", all " + RobRun.GrowMinutes(7) + "\r\n" +
+                "reactor: I " + RobRun.Minutes(Reminder.Reactor, 1) + ", II " + RobRun.Minutes(Reminder.Reactor, 2) + ", III " + RobRun.Minutes(Reminder.Reactor, 4) +
+                "; with a laboratory next door: I " + RobRun.Minutes(Reminder.Reactor, 1 | 8) + ", II " + RobRun.Minutes(Reminder.Reactor, 2 | 8) + ", III " + RobRun.Minutes(Reminder.Reactor, 4 | 8) + " (expected 60, 53, 45; 48, 43, 36)\r\n" +
+                "freezer: none " + RobRun.Minutes(Reminder.Freezer, 0) + ", evaporator " + RobRun.Minutes(Reminder.Freezer, 1) + ", refrigerant " + RobRun.Minutes(Reminder.Freezer, 2) +
+                ", both " + RobRun.Minutes(Reminder.Freezer, 3) + ", laboratory " + RobRun.Minutes(Reminder.Freezer, 4) + ", all three " + RobRun.Minutes(Reminder.Freezer, 7) + " (expected 30, 27, 27, 23, 24, 17)\r\n");
             timers.Remove(waits);
             timers.Remove(repeats);
         }

@@ -58,6 +58,7 @@ namespace Deck
             d["Ajouter un minuteur"] = "Add timer";
             d["Ajouter un raccourci"] = "Add shortcut";
             d["Ajouter un raccourci sur le Bureau"] = "Add a desktop shortcut";
+            d["Améliorations du congélateur"] = "Freezer upgrades";
             d["Annuler"] = "Cancel";
             d["Apparence"] = "Appearance";
             d["Appuie sur les touches…"] = "Press the keys…";
@@ -135,6 +136,7 @@ namespace Deck
             d["Donne un nom au raccourci."] = "Give the shortcut a name.";
             d["Donne un surnom à ce compte."] = "Enter a nickname for this account.";
             d["Durée"] = "How long";
+            d["Durée d'un cycle complet (suit les choix, modifiable)"] = "Length of a full run (follows the choices, editable)";
             d["Définir un code"] = "Set a code";
             d["Démarrage…"] = "Starting…";
             d["Désactivé dans les paramètres de démarrage de Windows. Réactive-le ici."] = "Switched off in Windows' own startup settings. Turn it on here to enable it again.";
@@ -206,9 +208,11 @@ namespace Deck
             d["La connexion mémorisée par le Riot Client est trop volumineuse pour être enregistrée."] = "The sign-in remembered by the Riot Client is too large to save.";
             d["La liste est pleine."] = "The list is full.";
             d["La mise à jour a échoué\u00a0: "] = "The update failed: ";
+            d["La page Minuteurs défile quand il y a beaucoup de minuteurs."] = "The Timers page scrolls when there are many timers.";
             d["La restauration a échoué\u00a0: "] = "The restore failed: ";
             d["La température du processeur demande un pilote que Deck n'installe pas\u00a0: Windows Defender signale ce type de pilote et un anti-triche peut le refuser."] = "The processor temperature needs a driver that Deck does not install: Windows Defender flags that kind of driver and an anti-cheat can refuse it.";
             d["La version "] = "Version ";
+            d["Laboratoire voisin"] = "Laboratory next door";
             d["Laisser vide pour garder le mot de passe enregistré"] = "Leave empty to keep the saved password";
             d["Lampe UV"] = "UV Lamp";
             d["Lancement impossible"] = "Couldn't start the game";
@@ -238,8 +242,12 @@ namespace Deck
             d["Message envoyé. Regarde le salon Discord."] = "Message sent. Check the Discord channel.";
             d["Mettre à jour"] = "Update";
             d["Mettre à jour Deck"] = "Update Deck";
+            d["Minuteur congélateur"] = "Freezer timer";
+            d["Minuteur congélateur (labo, selon les améliorations)"] = "Freezer timer (lab, by upgrades)";
             d["Minuteur drogue"] = "Drug timer";
             d["Minuteur drogue (table de culture, selon les modifications)"] = "Drug timer (grow table, by modification)";
+            d["Minuteur réacteur"] = "Reactor timer";
+            d["Minuteur réacteur (labo, selon le niveau du réacteur)"] = "Reactor timer (lab, by reactor tier)";
             d["Minuteur taxe"] = "Tax timer";
             d["Minuteur taxe (1 heure)"] = "Tax timer (1 hour)";
             d["Minuteurs"] = "Timers";
@@ -287,6 +295,7 @@ namespace Deck
             d["Prêt. Clique ici une fois que c'est fait pour relancer ("] = "Ready. Click here once you're done to restart (";
             d["Prêt. Relance-le une fois que c'est fait ("] = "Ready. Restart it once you're done (";
             d["Quitter"] = "Exit";
+            d["ROB RUN : minuteurs du labo, réacteur chimique (selon son niveau) et congélateur (selon ses améliorations)."] = "ROB RUN: lab timers, Chemical Reactor (by tier) and freezer (by upgrades).";
             d["Raccourci (facultatif)"] = "Shortcut (optional)";
             d["Raccourci déjà pris par Deck ou un autre programme."] = "Shortcut already taken by Deck or another program.";
             d["Raccourci indisponible"] = "Shortcut unavailable";
@@ -294,7 +303,7 @@ namespace Deck
             d["Raccourci pour relancer (facultatif)"] = "Shortcut to restart it (optional)";
             d["Raccourcis"] = "Shortcuts";
             d["Rang, région, main ou smurf…"] = "Rank, region, main or smurf…";
-            d["Rappel de quoi ?"] = "What to remind you of";
+            d["Rappel de quoi\u00a0?"] = "What to remind you of";
             d["Recherche de mises à jour…"] = "Checking for updates…";
             d["Redémarrage du Riot Client…"] = "Restarting the Riot Client…";
             d["Relancer"] = "Restart";
@@ -315,6 +324,11 @@ namespace Deck
             d["Routeur"] = "Router";
             d["Routeur  #VALX{HH:mm:ss}  ·  #VALY{0} ms"] = "Router  #VALX{HH:mm:ss}  ·  #VALY{0} ms";
             d["Routeur hors de cause : fournisseur ou Internet."] = "The router is not at fault: provider or the internet.";
+            d["Réacteur I"] = "Reactor I";
+            d["Réacteur II"] = "Reactor II";
+            d["Réacteur III"] = "Reactor III";
+            d["Réacteur chimique"] = "Chemical Reactor";
+            d["Réfrigérant"] = "Refrigerant";
             d["Réglages (sans comptes ni mots de passe)"] = "Settings (no accounts or passwords)";
             d["Réglages Deck"] = "Deck settings";
             d["Réglages et journaux"] = "Settings and logs";
@@ -348,6 +362,7 @@ namespace Deck
             d["Surtout chez toi ("] = "Mostly your side (";
             d["Surtout le fournisseur ou Internet."] = "Mostly the provider or the internet.";
             d["Système"] = "System";
+            d["Temps de congélation (suit les choix, modifiable)"] = "Freezing time (follows the choices, editable)";
             d["Temps de pousse (suit les modifications, modifiable)"] = "Grow time (follows the modifications, or type your own)";
             d["Température GPU"] = "GPU temperature";
             d["Test Discord"] = "Discord test";
@@ -413,6 +428,7 @@ namespace Deck
             d["vers "] = "to ";
             d["À propos"] = "About";
             d["Ça vient de chez toi ("] = "It comes from your side (";
+            d["Évaporateur"] = "Evaporator";
             d["à "] = "at ";
             return d;
         }
