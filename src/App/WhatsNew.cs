@@ -1,0 +1,96 @@
+// Deck - "what's new": the changes of each version, shown once after an update and on request
+// from Settings. Add a section at the top of All() with every release.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace Deck
+{
+    static class WhatsNew
+    {
+        public class Section
+        {
+            public string Version;
+            public List<string> Lines = new List<string>();
+        }
+
+        // Newest first.
+        public static List<Section> All()
+        {
+            List<Section> all = new List<Section>();
+
+            Section s = new Section();
+            s.Version = "1.3.0";
+            s.Lines.Add(L.T("Cette fenêtre : les nouveautés s'affichent une fois après chaque mise à jour."));
+            s.Lines.Add(L.T("Barre de progression pendant l'installation et le téléchargement d'une mise à jour."));
+            s.Lines.Add(L.T("Sauvegarde automatique des réglages à chaque lancement, avec restauration depuis Paramètres."));
+            all.Add(s);
+
+            s = new Section();
+            s.Version = "1.2.0";
+            s.Lines.Add(L.T("Minuteurs : raccourci pour relancer, notification avec boutons, mention Discord, compte à rebours flottant."));
+            s.Lines.Add(L.T("Comptes Riot : note et raccourci par compte, ordre libre, code de verrouillage, comptes sans mot de passe."));
+            s.Lines.Add(L.T("Réseau : ping d'un serveur de jeu et origine des pics de lag."));
+            s.Lines.Add(L.T("Nouveaux modules : Audio, Jeux et Système."));
+            s.Lines.Add(L.T("Français ou anglais, affichage net sur chaque écran, export et import des réglages."));
+            all.Add(s);
+            return all;
+        }
+
+        // The sections to show to someone who last saw version seen: the newer ones. With no
+        // known version ("" for an update from before this existed), the newest one. null: all.
+        public static List<Section> Since(string seen)
+        {
+            List<Section> all = All(), newer = new List<Section>();
+            if (seen == null) return all;
+            foreach (Section s in all)
+            {
+                if (seen.Length > 0 && Updater.IsNewer(s.Version, seen)) newer.Add(s);
+            }
+            if (seen.Length == 0 && all.Count > 0) newer.Add(all[0]);
+            return newer;
+        }
+
+        public static void Show(Form owner, string seen)
+        {
+            List<Section> sections = Since(seen);
+            if (sections.Count == 0) return;
+            using (WhatsNewDialog dialog = new WhatsNewDialog(sections)) dialog.ShowOver(owner);
+        }
+    }
+
+    class WhatsNewDialog : DialogForm
+    {
+        public WhatsNewDialog(List<WhatsNew.Section> sections) : base(L.T("Nouveautés"))
+        {
+            int m = Theme.Px(22), width = Theme.Px(500), inner = width - 2 * m, indent = Theme.Px(16);
+            int y = m;
+            foreach (WhatsNew.Section section in sections)
+            {
+                Txt head = new Txt("Deck " + section.Version, Theme.BodyBold, Tone.Normal);
+                head.Location = new Point(m, y);
+                Controls.Add(head);
+                y = head.Bottom + Theme.Px(8);
+                foreach (string line in section.Lines)
+                {
+                    Txt dot = new Txt("•", Theme.Body, Tone.Dim);
+                    dot.Location = new Point(m, y);
+                    Controls.Add(dot);
+                    Para text = Paragraph(line, m + indent, y, inner - indent, Tone.Dim);
+                    y = text.Bottom + Theme.Px(6);
+                }
+                y += Theme.Px(10);
+            }
+            y += Theme.Px(4);
+            Btn close = new Btn(L.T("Fermer"), BtnKind.Primary);
+            close.Width = Math.Max(close.PreferredWidth(), Theme.Px(92));
+            close.Location = new Point(width - m - close.Width, y);
+            close.DialogResult = DialogResult.OK;
+            Controls.Add(close);
+            AcceptButton = close;
+            CancelButton = close;
+            ClientSize = new Size(width, y + close.Height + m);
+        }
+    }
+}

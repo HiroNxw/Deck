@@ -37,8 +37,11 @@ namespace Deck
         {
             ExePath = exePath;
             DataDir = dataDir;
+            bool hadSettings = File.Exists(Path.Combine(dataDir, "settings.ini"));
             Cfg = new Config(Path.Combine(dataDir, "settings.ini"));
             bool snapshot = options.SnapshotDir != null;
+            // A copy of the settings as they were at this start, so a bad change can be undone.
+            if (!snapshot) Cfg.Backup(BackupDir, 10);
             Hotkeys.Active = !snapshot;
             FollowsScreens = !snapshot || options.ScreenTest;
 
@@ -100,6 +103,7 @@ namespace Deck
                 updateTimer.Start();
                 ListenForShow();
                 if (!options.StartedByWindows) ShowWindow(null);
+                AnnounceUpdate(hadSettings, options.StartedByWindows);
             }
         }
 
@@ -142,6 +146,29 @@ namespace Deck
         }
 
         // ---------- updates ----------
+
+        public string BackupDir { get { return Path.Combine(DataDir, "backups"); } }
+
+        // The first start of a new version shows what changed: in a window when the user is
+        // there, as a card with a button when Windows started Deck in the background. A first
+        // installation shows nothing.
+        void AnnounceUpdate(bool hadSettings, bool hidden)
+        {
+            string seen = Cfg.Get("app.SeenVersion", "");
+            if (seen == Info.Version) return;
+            Cfg.Set("app.SeenVersion", Info.Version);
+            if (!hadSettings || WhatsNew.Since(seen).Count == 0) return;
+            if (!hidden)
+            {
+                Window.BeginInvoke((MethodInvoker)delegate { WhatsNew.Show(Window, seen); });
+                return;
+            }
+            ShowToast(L.T("Deck a été mis à jour"), L.T("Version ") + Info.Version + ".", 30, new string[] { L.T("Voir les nouveautés") },
+                new Action[] { delegate { ShowWindow(null); WhatsNew.Show(Window, seen); } }, null);
+        }
+
+        // How far the download of an update is, from 0 to 1, or -1 when none is running.
+        public float UpdateProgress = -1f;
 
         // Installed is the copy in %LocalAppData%\Programs\Deck. SourceCopy is one sitting in its
         // source folder: it is updated by building, so it never installs releases.
@@ -205,16 +232,29 @@ namespace Deck
             if (release == null || updating) return;
             if (!Dialogs.Confirm(Window, L.T("Installer la mise à jour"), L.T("Installer Deck ") + release.Version + L.T("\u00a0? Deck redémarre juste après. Tes réglages et tes comptes ne changent pas."), L.T("Installer"), false)) return;
             updating = true;
+            UpdateProgress = 0f;
             SetUpdateStatus(L.T("Téléchargement de la version ") + release.Version + "…");
             try
             {
-                await Task.Run(delegate { Updater.Install(release, ExePath, Path.Combine(DataDir, "update")); });
+                int shown = 0;
+                await Task.Run(delegate
+                {
+                    Updater.Install(release, ExePath, Path.Combine(DataDir, "update"), delegate(float fraction)
+                    {
+                        // From the download thread: pass on whole percents only.
+                        int percent = (int)(fraction * 100);
+                        if (percent == shown) return;
+                        shown = percent;
+                        try { Window.BeginInvoke((MethodInvoker)delegate { UpdateProgress = fraction; SetUpdateStatus(L.T("Téléchargement de la version ") + release.Version + "… " + percent + "\u00a0%"); }); } catch { }
+                    });
+                });
                 Exit();
             }
             catch (Exception ex)
             {
                 Log.Error("update install", ex);
                 updating = false;
+                UpdateProgress = -1f;
                 SetUpdateStatus(L.T("La mise à jour a échoué\u00a0: ") + ex.Message);
             }
         }

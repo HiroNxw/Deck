@@ -63,7 +63,7 @@ A copy that sits in its source folder (next to `build.ps1`) runs in place with i
 
 ## Releasing a new version
 
-1. Set the version in `src\App\Info.cs`, commit and push.
+1. Set the version in `src\App\Info.cs`, add a section for it at the top of `src\App\WhatsNew.cs` (shown once to everyone after they update), commit and push.
 2. Make the tag with the same number, either way:
    - on github.com: Releases > Draft a new release, type the tag (`v1.2.0`), Publish release;
    - or `git tag v1.2.0` and `git push origin v1.2.0`.
@@ -91,6 +91,7 @@ Copy in the source folder: data\ next to Deck.exe
 Data:
   settings.ini           every setting (keys start with "app." or a module's id)
   riot-sessions\         saved Riot sign-in sessions, encrypted (only if you use them)
+  backups\               the last 10 copies of settings.ini, one per start (Settings > Restaurer)
   logs\netlog_*.csv      one ping log per day
   error.log              unexpected errors, if any
   deck.log               one line per launch (by Windows or by hand)

@@ -65,6 +65,15 @@ namespace Deck
             Check(folder, "stats-check.txt", StatsModule.SelfCheck);
             Check(folder, "launcher-check.txt", LauncherModule.SelfCheck);
             Check(folder, "session-check.txt", SavedSessions.SelfCheck);
+            Check(folder, "settings-check.txt", Config.SelfCheck);
+            Check(folder, "update-check.txt", Updater.SelfCheck);
+            Check(folder, "installer-check.txt", delegate
+            {
+                string result;
+                using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) { dialog.StartPosition = FormStartPosition.Manual; dialog.Location = new Point(-30000, -30000); dialog.Show(); result = dialog.TestRun(false) + "\r\n"; }
+                using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) { dialog.StartPosition = FormStartPosition.Manual; dialog.Location = new Point(-30000, -30000); dialog.Show(); result += dialog.TestRun(true) + "\r\n"; }
+                return result + "what's new for someone coming from 1.2.0: " + WhatsNew.Since("1.2.0").Count + " section(s), from 1.1.0: " + WhatsNew.Since("1.1.0").Count + ", from before it existed: " + WhatsNew.Since("").Count + ", already on " + Info.Version + ": " + WhatsNew.Since(Info.Version).Count + "\r\n";
+            });
             Check(folder, "network-check.txt", NetworkModule.SelfCheck);
             LauncherModule launcher = app.Module<LauncherModule>();
             launcher.Add("Bloc-notes", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe"), "");
@@ -103,7 +112,10 @@ namespace Deck
                         Capture(popup, Path.Combine(folder, look[0] + "-tray-menu.png"));
                     }
                     using (Toast toast = Toast.Preview("Minuteur taxe", L.T("Prêt. Relance-le une fois que c'est fait (") + "1 h).", new string[] { L.T("Relancer"), "+5 min" })) Picture(toast, Path.Combine(folder, look[0] + "-toast.png"));
-                    using (InstallDialog dialog = new InstallDialog()) Picture(dialog, Path.Combine(folder, look[0] + "-install-dialog.png"));
+                    using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) Picture(dialog, Path.Combine(folder, look[0] + "-install-dialog.png"));
+                    using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) { dialog.PreviewProgress(); Picture(dialog, Path.Combine(folder, look[0] + "-install-progress.png")); }
+                    using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) { dialog.PreviewDone(); Picture(dialog, Path.Combine(folder, look[0] + "-install-done.png")); }
+                    using (WhatsNewDialog dialog = new WhatsNewDialog(WhatsNew.Since(null))) Picture(dialog, Path.Combine(folder, look[0] + "-whats-new.png"));
                     using (UninstallDialog dialog = new UninstallDialog()) Picture(dialog, Path.Combine(folder, look[0] + "-uninstall-dialog.png"));
                     using (TimerWidget countdown = new TimerWidget(timers, app, Look.For(Theme.Scale))) Picture(countdown, Path.Combine(folder, look[0] + "-timer-widget.png"));
                     using (TimerDialog dialog = new TimerDialog(timers.Items[1], Reminder.Grow))

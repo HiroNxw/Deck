@@ -85,7 +85,7 @@ namespace Deck
                 Theme.Init();
                 Theme.Apply("system", Theme.DefaultAccent);
                 if (uninstall) Install.Uninstall(quiet);
-                else if (install) Install.Run(exe, false, false);
+                else if (install) Install.Run(exe, false, false, null);
                 else Install.Offer(exe);
                 return;
             }
@@ -109,7 +109,7 @@ namespace Deck
                     if (!Updater.IsNewer(latest.Version, Info.Version)) Log.Note("update: already on the latest version (" + latest.Version + ")");
                     else
                     {
-                        Updater.Install(latest, exe, Path.Combine(dataDir, "update"));
+                        Updater.Install(latest, exe, Path.Combine(dataDir, "update"), null);
                         Log.Note("update: installed " + latest.Version + " over " + Info.Version);
                     }
                 }

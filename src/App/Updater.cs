@@ -46,12 +46,23 @@ namespace Deck
                 return reader.ReadToEnd();
         }
 
-        static void Download(string url, string file)
+        // progress gets how much has arrived, from 0 to 1 (may be null).
+        static void Download(string url, string file, Action<float> progress)
         {
             using (WebResponse response = Request(url).GetResponse())
             using (Stream from = response.GetResponseStream())
             using (FileStream to = File.Create(file))
-                from.CopyTo(to);
+            {
+                long total = response.ContentLength, done = 0;
+                byte[] buffer = new byte[32 * 1024];
+                int n;
+                while ((n = from.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    to.Write(buffer, 0, n);
+                    done += n;
+                    if (progress != null && total > 0) progress(Math.Min(1f, (float)done / total));
+                }
+            }
         }
 
         // The latest release on GitHub. Throws when GitHub can't be reached or there is none.
@@ -89,12 +100,12 @@ namespace Deck
 
         // Installs release over exe (the running program) and starts the new one. The caller
         // exits right after. workDir is where the download is kept meanwhile.
-        public static void Install(Release release, string exe, string workDir)
+        public static void Install(Release release, string exe, string workDir, Action<float> progress)
         {
             if (release.ExeUrl.Length == 0 || release.HashUrl.Length == 0) throw new InvalidOperationException(L.T("Cette version n'a pas de fichier à installer."));
             Directory.CreateDirectory(workDir);
             string fresh = Path.Combine(workDir, "Deck.exe.download");
-            Download(release.ExeUrl, fresh);
+            Download(release.ExeUrl, fresh, progress);
 
             string expected = Text(release.HashUrl).Trim().ToLowerInvariant();
             if (expected.Length < 64 || Sha256(fresh) != expected.Substring(0, 64))
@@ -114,6 +125,32 @@ namespace Deck
                 throw;
             }
             Process.Start(exe, Program.UpdatedArgument);
+        }
+
+        // Self check: asks GitHub for the latest release, downloads its exe to a temporary file
+        // and compares it with the published SHA-256. Installs nothing.
+        public static string SelfCheck()
+        {
+            StringBuilder report = new StringBuilder();
+            string file = Path.Combine(Path.GetTempPath(), "deck-update-check-" + Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                Release latest = Latest();
+                report.AppendLine("latest release: " + latest.Version + " (this build is " + Info.Version + ", newer: " + IsNewer(latest.Version, Info.Version) + ")");
+                int calls = 0;
+                float last = 0;
+                bool ordered = true;
+                Download(latest.ExeUrl, file, delegate(float f) { calls++; if (f < last) ordered = false; last = f; });
+                string expected = Text(latest.HashUrl).Trim().ToLowerInvariant();
+                report.AppendLine("download: " + new FileInfo(file).Length + " bytes, progress reported " + calls + " times, ended at " + Math.Round(last * 100) + "%, always increasing: " + ordered);
+                report.AppendLine("matches the published SHA-256: " + (expected.Length >= 64 && Sha256(file) == expected.Substring(0, 64) ? "ok" : "FAILED"));
+            }
+            catch (Exception ex) { report.AppendLine("FAILED: " + ex.Message); }
+            finally
+            {
+                try { File.Delete(file); } catch { }
+            }
+            return report.ToString();
         }
 
         // After an update: removes the previous exe left next to the new one.

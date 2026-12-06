@@ -143,6 +143,7 @@ namespace Deck
         readonly DeckApp app;
         Txt startupNote, updateNote;
         Btn updateButton;
+        Bar updateBar;
 
         public SettingsPage(DeckApp app)
         {
@@ -192,6 +193,12 @@ namespace Deck
             updateButton.Left -= wide - updateButton.Width;
             updateButton.Width = wide;
             updateNote = b.Note("");
+            // The download's progress, under the button, only while an update is coming in.
+            updateBar = new Bar(updateButton.Width);
+            updateBar.Location = new Point(updateButton.Left, updateNote.Top + (updateNote.Height - updateBar.Height) / 2);
+            updateBar.Visible = false;
+            Controls.Add(updateBar);
+            b.Button(L.T("Nouveautés de cette version"), L.T("Voir"), delegate { WhatsNew.Show(app.Window, null); });
             b.Toggle(L.T("Chercher les mises à jour au démarrage"), app.AutoCheckUpdates, delegate(bool on) { app.AutoCheckUpdates = on; });
             b.Button(L.T("Réglages et journaux"), L.T("Ouvrir le dossier"), delegate
             {
@@ -201,6 +208,8 @@ namespace Deck
             export.Click += delegate { ExportSettings(); };
             import.Click += delegate { ImportSettings(); };
             b.Row(L.T("Réglages (sans comptes ni mots de passe)"), SettingsBuilder.Group(Theme.Px(8), export, import));
+            b.Button(L.T("Sauvegardes automatiques des réglages"), L.T("Restaurer…"), RestoreBackup);
+            b.Note(L.T("Une copie est gardée à chaque lancement de Deck (les 10 dernières)."));
             ShowUpdateState();
             app.UpdateChanged += ShowUpdateState;
 
@@ -250,6 +259,34 @@ namespace Deck
                 if (dialog.ShowDialog(app.Window) != DialogResult.OK) return;
                 try { app.Cfg.Export(dialog.FileName); }
                 catch (Exception ex) { Dialogs.Info(app.Window, L.T("Exporter les réglages"), L.T("L'export a échoué\u00a0: ") + ex.Message); }
+            }
+        }
+
+        // Puts back one of the copies Deck made of its settings at an earlier start.
+        void RestoreBackup()
+        {
+            if (!System.IO.Directory.Exists(app.BackupDir) || System.IO.Directory.GetFiles(app.BackupDir, "settings-*.ini").Length == 0)
+            {
+                Dialogs.Info(app.Window, L.T("Restaurer une sauvegarde"), L.T("Il n'y a pas encore de sauvegarde."));
+                return;
+            }
+            using (OpenFileDialog dialog = new OpenFileDialog())
+            {
+                dialog.Title = L.T("Restaurer une sauvegarde");
+                dialog.InitialDirectory = app.BackupDir;
+                dialog.Filter = L.T("Réglages Deck") + " (*.ini)|*.ini";
+                if (dialog.ShowDialog(app.Window) != DialogResult.OK) return;
+                if (!Dialogs.Confirm(app.Window, L.T("Restaurer une sauvegarde"), L.T("Remplacer tous tes réglages actuels par ceux de cette sauvegarde\u00a0? Deck redémarre juste après. Les mots de passe enregistrés ne sont pas concernés."), L.T("Restaurer"), false)) return;
+                try
+                {
+                    if (app.Cfg.RestoreFrom(dialog.FileName) == 0) Dialogs.Info(app.Window, L.T("Restaurer une sauvegarde"), L.T("Ce fichier ne contient aucun réglage Deck."));
+                    else
+                    {
+                        app.Cfg.Freeze();
+                        app.Restart();
+                    }
+                }
+                catch (Exception ex) { Dialogs.Info(app.Window, L.T("Restaurer une sauvegarde"), L.T("La restauration a échoué\u00a0: ") + ex.Message); }
             }
         }
 
@@ -312,6 +349,10 @@ namespace Deck
             }
             updateButton.Text = app.Update != null ? L.T("Installer la version ") + app.Update.Version : L.T("Vérifier les mises à jour");
             updateButton.Invalidate();
+            // While the bar shows, the note makes room for it.
+            updateNote.Width = app.UpdateProgress >= 0 ? updateButton.Left - updateNote.Left - Theme.Px(12) : updateButton.Right - updateNote.Left;
+            updateBar.Visible = app.UpdateProgress >= 0;
+            if (app.UpdateProgress >= 0) updateBar.Value = app.UpdateProgress;
             updateNote.Set(app.UpdateStatus, Tone.Dim);
         }
 

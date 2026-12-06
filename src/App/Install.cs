@@ -9,6 +9,7 @@
 // A copy with a "data" folder next to it, or sitting in its source folder (next to build.ps1),
 // is left alone and runs where it is.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -50,38 +51,38 @@ namespace Deck
             catch { return null; }
         }
 
-        // Asks, installs when confirmed, and starts the installed copy.
+        // Shows the installer window. It installs when confirmed, and the installed copy is
+        // started when the user chooses to at the end.
         public static void Offer(string self)
         {
-            using (InstallDialog dialog = new InstallDialog())
+            using (InstallDialog dialog = new InstallDialog(self))
             {
                 if (dialog.ShowOver(null) != DialogResult.OK) return;
-                try
-                {
-                    Run(self, dialog.StartWithWindows, dialog.DesktopShortcut);
-                    Process.Start(Exe);
-                }
-                catch (Exception ex)
-                {
-                    Log.Error("install", ex);
-                    Dialogs.Info(null, L.T("Installation impossible"), ex.Message);
-                }
+                try { Process.Start(Exe); }
+                catch (Exception ex) { Log.Error("install start", ex); }
             }
         }
 
-        // Copies self into place (replacing an older installed copy) and registers it with Windows.
-        public static void Run(string self, bool startWithWindows, bool desktopShortcut)
+        // Copies self into place (replacing an older installed copy) and registers it with
+        // Windows. progress is told how far it is (0 to 1) and what it is doing (may be null).
+        public static void Run(string self, bool startWithWindows, bool desktopShortcut, Action<float, string> progress)
         {
+            if (progress == null) progress = delegate { };
+            progress(0.1f, L.T("Préparation…"));
             Directory.CreateDirectory(Folder);
             StopCopiesOf(Exe);
+            progress(0.35f, L.T("Copie du programme…"));
             Copy(self, Exe);
             // A downloaded file is marked "from the internet"; the mark would make Windows ask
             // about the installed copy again at every start.
             Native.DeleteFileW(Exe + ":Zone.Identifier");
+            progress(0.65f, L.T("Création des raccourcis…"));
             Shortcut(StartMenuLink, Exe);
             if (desktopShortcut) Shortcut(DesktopLink, Exe);
+            progress(0.85f, L.T("Enregistrement dans Windows…"));
             Register();
             if (startWithWindows) Startup.Enable(Exe);
+            progress(1f, "");
         }
 
         // The entry in Windows' Settings > Apps > Installed apps. Written again at every start of
@@ -194,23 +195,37 @@ namespace Deck
         }
     }
 
-    // "Install Deck?" with its two options.
+    // The installer window: the question with its two options, then a progress bar while it
+    // installs, then "installed" with a button to start Deck.
     class InstallDialog : DialogForm
     {
+        readonly string self;
         readonly Switch startup = new Switch(true), desktop = new Switch(false);
+        readonly List<Control> question = new List<Control>();
+        readonly Bar bar;
+        readonly Txt step;
+        readonly Para intro, outcome;
+        readonly Btn launch, close;
+        readonly System.Windows.Forms.Timer glide = new System.Windows.Forms.Timer();
+        float target;          // how far the installation really is
+        bool working, done;
+        string failure;
 
-        public bool StartWithWindows { get { return startup.Checked; } }
-        public bool DesktopShortcut { get { return desktop.Checked; } }
+        // What installs. The self check swaps in a stand-in so the window can be exercised
+        // without installing anything.
+        internal Action<bool, bool, Action<float, string>> Work;
 
-        public InstallDialog() : base(Install.InstalledVersion() == null ? L.T("Installer Deck") : L.T("Mettre à jour Deck"))
+        public InstallDialog(string self) : base(Install.InstalledVersion() == null ? L.T("Installer Deck") : L.T("Mettre à jour Deck"))
         {
+            this.self = self;
+            Work = delegate(bool atStartup, bool onDesktop, Action<float, string> report) { Install.Run(this.self, atStartup, onDesktop, report); };
             int m = Theme.Px(22), width = Theme.Px(460), inner = width - 2 * m;
             string installed = Install.InstalledVersion();
             string text = installed == null
                 ? "Deck " + Info.Version + L.T(" va s'installer pour ton compte Windows, sans droits administrateur. Il apparaîtra dans le menu Démarrer et dans la liste des applications installées.")
-                : "Deck " + installed + L.T(" est déjà installé. Le remplacer par la version ") + Info.Version + L.T(" ? Tes réglages et tes comptes ne changent pas.");
-            Para intro = Paragraph(text, m, m, inner, Tone.Normal);
-            int y = intro.Bottom + Theme.Px(18);
+                : "Deck " + installed + L.T(" est déjà installé. Le remplacer par la version ") + Info.Version + L.T("\u00a0? Tes réglages et tes comptes ne changent pas.");
+            intro = Paragraph(text, m, m, inner, Tone.Normal);
+            int top = intro.Bottom + Theme.Px(18), y = top;
             y = Option(L.T("Lancer Deck à l'ouverture de session Windows"), startup, m, y, width);
             y = Option(L.T("Ajouter un raccourci sur le Bureau"), desktop, m, y, width);
             y += Theme.Px(10);
@@ -221,12 +236,39 @@ namespace Deck
             cancel.Width = Theme.Px(92);
             install.Location = new Point(width - m - install.Width, y);
             cancel.Location = new Point(install.Left - Theme.Px(8) - cancel.Width, y);
-            install.DialogResult = DialogResult.OK;
+            install.Click += delegate { Begin(); };
             cancel.DialogResult = DialogResult.Cancel;
             Controls.Add(install); Controls.Add(cancel);
+            question.Add(install); question.Add(cancel);
             AcceptButton = install;
             CancelButton = cancel;
+
+            // The progress view takes the place of the options and the buttons.
+            step = new Txt(" ", Theme.Body, Tone.Dim);
+            step.Location = new Point(m, top + Theme.Px(6));
+            step.Width = inner;
+            bar = new Bar(inner);
+            bar.Location = new Point(m, step.Bottom + Theme.Px(10));
+            outcome = Paragraph("", m, top, inner, Tone.Normal);
+            launch = new Btn(L.T("Lancer Deck"), BtnKind.Primary);
+            close = new Btn(L.T("Fermer"), BtnKind.Outline);
+            launch.Width = Math.Max(launch.PreferredWidth(), Theme.Px(110));
+            close.Width = Theme.Px(92);
+            launch.Location = new Point(width - m - launch.Width, y);
+            close.Location = new Point(launch.Left - Theme.Px(8) - close.Width, y);
+            launch.DialogResult = DialogResult.OK;
+            close.DialogResult = DialogResult.Cancel;
+            foreach (Control c in new Control[] { step, bar, outcome, launch, close })
+            {
+                c.Visible = false;
+                Controls.Add(c);
+            }
             ClientSize = new Size(width, y + install.Height + m);
+
+            // The steps take a fraction of a second, so the bar glides to where the installation
+            // is instead of jumping, and the result shows once it has caught up.
+            glide.Interval = 15;
+            glide.Tick += delegate { Glide(); };
         }
 
         int Option(string label, Switch sw, int x, int y, int width)
@@ -235,7 +277,125 @@ namespace Deck
             text.Location = new Point(x, y + (sw.Height - text.Height) / 2);
             sw.Location = new Point(width - x - sw.Width, y);
             Controls.Add(text); Controls.Add(sw);
+            question.Add(text); question.Add(sw);
             return y + sw.Height + Theme.Px(14);
+        }
+
+        void ShowProgressView()
+        {
+            foreach (Control c in question) c.Visible = false;
+            intro.Set("Deck " + Info.Version);   // the question has been answered
+            step.Location = new Point(step.Left, intro.Bottom + Theme.Px(14));
+            bar.Location = new Point(bar.Left, step.Bottom + Theme.Px(10));
+            outcome.Location = new Point(outcome.Left, intro.Bottom + Theme.Px(14));
+            step.Visible = true;
+            bar.Visible = true;
+            AcceptButton = null;
+            CancelButton = null;
+        }
+
+        void Begin()
+        {
+            if (working || done) return;
+            working = true;
+            ShowProgressView();
+            bool atStartup = startup.Checked, onDesktop = desktop.Checked;
+            glide.Start();
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string problem = null;
+                try
+                {
+                    Work(atStartup, onDesktop, delegate(float fraction, string what)
+                    {
+                        try { BeginInvoke((MethodInvoker)delegate { target = fraction; if (what.Length > 0) step.Set(what, Tone.Dim); }); } catch { }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("install", ex);
+                    problem = ex.Message;
+                }
+                try { BeginInvoke((MethodInvoker)delegate { failure = problem; working = false; if (problem == null) target = 1f; }); } catch { }
+            });
+        }
+
+        void Glide()
+        {
+            if (bar.Value < target) bar.Value = Math.Min(target, bar.Value + 0.025f);
+            if (working || (failure == null && bar.Value < 1f)) return;
+            glide.Stop();
+            Finish();
+        }
+
+        void Finish()
+        {
+            done = true;
+            step.Visible = false;
+            bar.Visible = false;
+            outcome.Tone = failure == null ? Tone.Normal : Tone.Error;
+            outcome.Set(failure == null ? L.T("Deck est installé. Tu le retrouves dans le menu Démarrer.") : L.T("Installation impossible\u00a0: ") + failure);
+            outcome.Visible = true;
+            close.Visible = true;
+            launch.Visible = failure == null;
+            AcceptButton = failure == null ? launch : close;
+            CancelButton = close;
+        }
+
+        // For the self check: runs the window from the click to the end with a stand-in for the
+        // installation, and says what the window showed.
+        internal string TestRun(bool fail)
+        {
+            int reports = 0;
+            Work = delegate(bool atStartup, bool onDesktop, Action<float, string> report)
+            {
+                foreach (float f in new float[] { 0.1f, 0.35f, 0.65f, 0.85f })
+                {
+                    report(f, "step");
+                    reports++;
+                    System.Threading.Thread.Sleep(40);
+                }
+                if (fail) throw new InvalidOperationException("stand-in failure");
+                report(1f, "");
+            };
+            Begin();
+            bool barShown = bar.Visible, closeBlocked = working;
+            DateTime until = DateTime.Now.AddSeconds(8);
+            while (!done && DateTime.Now < until)
+            {
+                Application.DoEvents();
+                System.Threading.Thread.Sleep(10);
+            }
+            return (fail ? "a failing install: " : "an install: ") + (done ? "finished" : "NEVER FINISHED") + ", bar shown " + barShown + ", closing blocked meanwhile " + closeBlocked
+                + ", bar reached " + Math.Round(bar.Value * 100) + "%, start button " + (launch.Visible ? "shown" : "hidden") + ", message: " + outcome.Text;
+        }
+
+        // For the self check: the window as it looks part-way through.
+        internal void PreviewProgress()
+        {
+            ShowProgressView();
+            step.Set(L.T("Copie du programme…"), Tone.Dim);
+            bar.Value = 0.45f;
+        }
+
+        // For the self check: the window as it looks at the end.
+        internal void PreviewDone()
+        {
+            ShowProgressView();
+            Finish();
+        }
+
+        // Closing the window half-way would leave a half-installed program.
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (working) e.Cancel = true;
+            base.OnFormClosing(e);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) glide.Dispose();
+            base.Dispose(disposing);
         }
     }
 

@@ -77,6 +77,7 @@ namespace Deck
             d["Autant l'un que l'autre."] = "As much one as the other.";
             d["Avec un code, les mots de passe enregistrés sont chiffrés. Deck le demande une fois par session, avant d'utiliser un compte."] = "With a code, the saved passwords are encrypted. Deck asks for it once per session, before using an account.";
             d["Avertissement au-dessus de (ms)"] = "Show a warning above (ms)";
+            d["Barre de progression pendant l'installation et le téléchargement d'une mise à jour."] = "Progress bar while installing and while downloading an update.";
             d["Bouton « plus tard » : report de (minutes)"] = "Snooze button: delay (minutes)";
             d["C'est l'heure."] = "Time's up.";
             d["C'est l'heure. Prochain rappel à "] = "Time's up. Next reminder at ";
@@ -91,6 +92,7 @@ namespace Deck
             d["Ce périphérique n'est plus disponible."] = "This device is no longer available.";
             d["Ce raccourci est déjà pris, par Deck ou par un autre programme."] = "This shortcut is already taken, by Deck or by another program.";
             d["Cette combinaison est déjà utilisée par Deck ou par un autre programme."] = "This combination is already used by Deck or by another program.";
+            d["Cette fenêtre : les nouveautés s'affichent une fois après chaque mise à jour."] = "This window: what's new is shown once after each update.";
             d["Cette version n'a pas de fichier à installer."] = "This release has no file to install.";
             d["Changement de compte impossible"] = "Couldn't switch account";
             d["Changer aussi le périphérique de communication (appels vocaux)"] = "Also change the communication device (voice calls)";
@@ -109,6 +111,7 @@ namespace Deck
             d["Compte à rebours flottant, toujours visible"] = "Floating countdown, always on top";
             d["Comptes"] = "Accounts";
             d["Comptes Riot"] = "Riot accounts";
+            d["Comptes Riot : note et raccourci par compte, ordre libre, code de verrouillage, comptes sans mot de passe."] = "Riot accounts: note and shortcut per account, free ordering, code lock, accounts without a password.";
             d["Comptes Riot verrouillés"] = "Riot accounts locked";
             d["Connecte-toi d'abord à ce compte dans le Riot Client en cochant «\u00a0Rester connecté\u00a0». Deck garde cette connexion et la remet en place pour changer de compte."] = "Sign in to this account in the Riot Client first, with \"Stay signed in\" ticked. Deck keeps that sign-in and puts it back to switch accounts.";
             d["Connexion enregistrée."] = "Sign-in saved.";
@@ -116,9 +119,13 @@ namespace Deck
             d["Connexion à "] = "Signing in to ";
             d["Conserver les journaux (jours)"] = "Keep log files for (days)";
             d["Copie de développement\u00a0: elle se met à jour avec build.ps1, pas depuis GitHub."] = "Development copy: it is updated with build.ps1, not from GitHub.";
+            d["Copie du programme…"] = "Copying the program…";
             d["Couleur d'accent"] = "Accent colour";
+            d["Création des raccourcis…"] = "Creating shortcuts…";
             d["Côté Internet"] = "Internet side";
+            d["Deck a été mis à jour"] = "Deck was updated";
             d["Deck demande le code une fois par session. Sans le code, les mots de passe sont illisibles."] = "Deck asks for the code once per session. Without the code, the passwords can't be read.";
+            d["Deck est installé. Tu le retrouves dans le menu Démarrer."] = "Deck is installed. You'll find it in the Start menu.";
             d["Deck est à jour."] = "Deck is up to date.";
             d["Deck tourne toujours"] = "Deck is still running";
             d["Demander avant de fermer un jeu en cours"] = "Ask before closing a running game";
@@ -140,6 +147,7 @@ namespace Deck
             d["En attente de la connexion du Riot Client…"] = "Waiting for the Riot Client to sign in…";
             d["En attente du Riot Client…"] = "Waiting for the Riot Client…";
             d["Encore une fois"] = "Once more";
+            d["Enregistrement dans Windows…"] = "Registering with Windows…";
             d["Enregistrer"] = "Save";
             d["Enregistrer la connexion actuelle du Riot Client"] = "Save the Riot Client's current sign-in";
             d["Entrée (micro)"] = "Input (microphone)";
@@ -154,10 +162,12 @@ namespace Deck
             d["Fermer le jeu\u00a0?"] = "Close the game?";
             d["Fermeture de "] = "Closing ";
             d["Fichier introuvable : "] = "File not found: ";
+            d["Français ou anglais, affichage net sur chaque écran, export et import des réglages."] = "French or English, sharp on every screen, settings export and import.";
             d["Go"] = "GB";
             d["Général"] = "General";
             d["Hors ligne"] = "Offline";
             d["Identifiant Discord"] = "Discord user ID";
+            d["Il n'y a pas encore de sauvegarde."] = "There is no backup yet.";
             d["Il reste dans la zone de notification. Clic droit sur l'icône pour quitter."] = "It stays in the tray. Right-click the icon to exit.";
             d["Ils s'afficheront ici avec l'heure"] = "They will be listed here with";
             d["Importer"] = "Import";
@@ -168,7 +178,7 @@ namespace Deck
             d["Impossible de lire les périphériques audio\u00a0: "] = "Could not read the audio devices: ";
             d["Indique la cible : un programme, un raccourci ou une adresse comme steam://rungameid/730."] = "Enter the target: a program, a shortcut or an address such as steam://rungameid/730.";
             d["Instable"] = "Unstable";
-            d["Installation impossible"] = "Couldn't install";
+            d["Installation impossible\u00a0: "] = "Couldn't install: ";
             d["Installer"] = "Install";
             d["Installer Deck"] = "Install Deck";
             d["Installer Deck "] = "Install Deck ";
@@ -196,11 +206,13 @@ namespace Deck
             d["La connexion mémorisée par le Riot Client est trop volumineuse pour être enregistrée."] = "The sign-in remembered by the Riot Client is too large to save.";
             d["La liste est pleine."] = "The list is full.";
             d["La mise à jour a échoué\u00a0: "] = "The update failed: ";
+            d["La restauration a échoué\u00a0: "] = "The restore failed: ";
             d["La température du processeur demande un pilote que Deck n'installe pas\u00a0: Windows Defender signale ce type de pilote et un anti-triche peut le refuser."] = "The processor temperature needs a driver that Deck does not install: Windows Defender flags that kind of driver and an anti-cheat can refuse it.";
             d["La version "] = "Version ";
             d["Laisser vide pour garder le mot de passe enregistré"] = "Leave empty to keep the saved password";
             d["Lampe UV"] = "UV Lamp";
             d["Lancement impossible"] = "Couldn't start the game";
+            d["Lancer Deck"] = "Start Deck";
             d["Lancer Deck à l'ouverture de session Windows"] = "Start Deck when I sign in to Windows";
             d["Langue"] = "Language";
             d["Le Riot Client est toujours sur son écran de connexion. Regarde-le\u00a0: captcha, code, ou mot de passe enregistré incorrect."] = "The Riot Client is still on its sign-in screen. Have a look at it: it may want a captcha or a code, or the saved password is wrong.";
@@ -231,6 +243,7 @@ namespace Deck
             d["Minuteur taxe"] = "Tax timer";
             d["Minuteur taxe (1 heure)"] = "Tax timer (1 hour)";
             d["Minuteurs"] = "Timers";
+            d["Minuteurs : raccourci pour relancer, notification avec boutons, mention Discord, compte à rebours flottant."] = "Timers: shortcut to restart, notification with buttons, Discord mention, floating countdown.";
             d["Mise à jour disponible"] = "Update available";
             d["Modifications de la table de culture"] = "Modifications on the grow table";
             d["Modifier le compte"] = "Edit account";
@@ -245,6 +258,9 @@ namespace Deck
             d["Nom d'utilisateur Riot"] = "Riot username";
             d["Note (facultatif)"] = "Note (optional)";
             d["Notification Deck avec boutons (sinon celle de Windows)"] = "Deck notification with buttons (otherwise the Windows one)";
+            d["Nouveautés"] = "What's new";
+            d["Nouveautés de cette version"] = "What's new in this version";
+            d["Nouveaux modules : Audio, Jeux et Système."] = "New modules: Audio, Games and System.";
             d["Ouvrir Deck"] = "Open Deck";
             d["Ouvrir le dossier"] = "Open folder";
             d["Ouvrir le dossier des journaux"] = "Open lag log folder";
@@ -265,6 +281,7 @@ namespace Deck
             d["Pompe à eau"] = "Water Pump";
             d["Processeur"] = "Processor";
             d["Programmes et raccourcis"] = "Programs and shortcuts";
+            d["Préparation…"] = "Preparing…";
             d["Prêt"] = "Ready";
             d["Prêt."] = "Ready.";
             d["Prêt. Clique ici une fois que c'est fait pour relancer ("] = "Ready. Click here once you're done to restart (";
@@ -284,9 +301,13 @@ namespace Deck
             d["Relancer automatiquement"] = "Start again by itself";
             d["Relancé : "] = "Restarted: ";
             d["Remplacer tes réglages actuels par ceux de ce fichier\u00a0? Deck redémarre juste après. Les comptes et les mots de passe ne sont pas concernés."] = "Replace your current settings with the ones in this file? Deck restarts right after. Accounts and passwords are not affected.";
+            d["Remplacer tous tes réglages actuels par ceux de cette sauvegarde\u00a0? Deck redémarre juste après. Les mots de passe enregistrés ne sont pas concernés."] = "Replace all your current settings with the ones in this backup? Deck restarts right after. Saved passwords are not affected.";
             d["Remplissage de l'écran de connexion…"] = "Filling in the sign-in screen…";
             d["Renseigne d'abord l'adresse du webhook."] = "Fill in the webhook address first.";
             d["Restauration de la connexion enregistrée…"] = "Putting the saved sign-in back…";
+            d["Restaurer"] = "Restore";
+            d["Restaurer une sauvegarde"] = "Restore a backup";
+            d["Restaurer…"] = "Restore…";
             d["Retirer le code"] = "Remove the code";
             d["Riot Client introuvable. Est-il installé\u00a0?"] = "Couldn't find the Riot Client. Is it installed?";
             d["Riot Client : "] = "Riot Client: ";
@@ -299,6 +320,7 @@ namespace Deck
             d["Réglages et journaux"] = "Settings and logs";
             d["Réponse inattendue de GitHub."] = "Unexpected answer from GitHub.";
             d["Réseau"] = "Network";
+            d["Réseau : ping d'un serveur de jeu et origine des pics de lag."] = "Network: game server ping and where lag spikes come from.";
             d["Réseau local"] = "Local network";
             d["Saisis le code qui protège tes comptes Riot."] = "Enter the code that protects your Riot accounts.";
             d["Saisis le mot de passe."] = "Enter the password.";
@@ -306,6 +328,8 @@ namespace Deck
             d["Saisis un nombre entier, 1 ou plus."] = "Enter a whole number of 1 or more.";
             d["Sans le code, les mots de passe et les connexions enregistrés sont perdus. Supprimer ces comptes de Deck et retirer le code\u00a0? Tu devras les ajouter de nouveau."] = "Without the code, the saved passwords and sign-ins are lost. Remove these accounts from Deck and remove the code? You will have to add them again.";
             d["Sans mot de passe (connexion mémorisée)"] = "No password (remembered sign-in)";
+            d["Sauvegarde automatique des réglages à chaque lancement, avec restauration depuis Paramètres."] = "Automatic backup of the settings at every start, with restore from Settings.";
+            d["Sauvegardes automatiques des réglages"] = "Automatic settings backups";
             d["Serveur Internet à pinger"] = "Internet server to ping";
             d["Serveur de jeu à pinger (vide = aucun)"] = "Game server to ping (empty = none)";
             d["Seuls des fichiers peuvent être ajoutés, pas des dossiers."] = "Only files can be added, not folders.";
@@ -338,12 +362,16 @@ namespace Deck
             d["Un module désactivé ne fait rien en arrière-plan et disparaît de la barre latérale et du menu."] = "A module that is off does nothing in the background and is hidden from the sidebar and the tray menu.";
             d["Un point par seconde."] = "One point per second.";
             d["Un programme, un raccourci ou steam://rungameid/…"] = "A program, a shortcut or steam://rungameid/…";
+            d["Une copie est gardée à chaque lancement de Deck (les 10 dernières)."] = "A copy is kept at every start of Deck (the last 10).";
             d["Une erreur s'est produite pendant le changement\u00a0: "] = "Something went wrong while switching: ";
             d["Une phrase longue protège aussi contre un programme qui lirait tes mots de passe sur ce PC. Un code court n'arrête que quelqu'un devant le clavier. Si tu l'oublies, les comptes devront être ajoutés de nouveau."] = "A long phrase also protects against a program reading your passwords on this PC. A short code only stops someone at the keyboard. If you forget it, the accounts have to be added again.";
             d["Une seule sortie dans le cycle\u00a0: "] = "Only one output in the cycle: ";
             d["Ventilateur"] = "Fan";
             d["Verrouiller maintenant"] = "Lock now";
+            d["Version "] = "Version ";
             d["Visible quand un minuteur tourne. Glisser : déplacer. Double-clic : relancer. Clic droit : masquer."] = "Shown while a timer is on. Drag: move. Double-click: restart. Right-click: hide.";
+            d["Voir"] = "View";
+            d["Voir les nouveautés"] = "See what's new";
             d["Vérification de la connexion Riot"] = "Riot sign-in check";
             d["Vérifier"] = "Run check";
             d["Vérifier les mises à jour"] = "Check for updates";
@@ -357,6 +385,7 @@ namespace Deck
             d["\nBouton de connexion : "] = "\nSign-in button: ";
             d["\n\nDeck peut remplir cet écran de connexion."] = "\n\nDeck can fill in this sign-in screen.";
             d["\u00a0? Deck redémarre juste après. Tes réglages et tes comptes ne changent pas."] = "? Deck restarts right after. Your settings and accounts are not changed.";
+            d["\u00a0? Tes réglages et tes comptes ne changent pas."] = "? Your settings and accounts are not changed.";
             d["\u00a0» de Deck\u00a0? Son mot de passe enregistré sera effacé du Gestionnaire d'identification Windows."] = "\" from Deck? Its saved password is deleted from Windows Credential Manager.";
             d["aucun routeur trouvé"] = "no router found";
             d["capteur de la carte"] = "card's sensor";
@@ -382,7 +411,6 @@ namespace Deck
             d["trouvé, actif"] = "found, enabled";
             d["trouvé, inactif tant que les champs sont vides"] = "found, disabled until the boxes are filled";
             d["vers "] = "to ";
-            d[" ? Tes réglages et tes comptes ne changent pas."] = "? Your settings and accounts are not changed.";
             d["À propos"] = "About";
             d["Ça vient de chez toi ("] = "It comes from your side (";
             d["à "] = "at ";

@@ -409,6 +409,37 @@ namespace Deck
         }
     }
 
+    // A thin progress bar. Value goes from 0 to 1.
+    class Bar : Canvas
+    {
+        float value;
+
+        public Bar(int width) { Size = new Size(width, Theme.Px(6)); }
+
+        public float Value
+        {
+            get { return value; }
+            set
+            {
+                float v = Math.Max(0f, Math.Min(1f, value));
+                if (v == this.value) return;
+                this.value = v;
+                Invalidate();
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Backdrop);
+            Rectangle track = new Rectangle(0, 0, Width - 1, Height - 1);
+            Theme.FillRound(g, Theme.Muted, track, Height / 2);
+            int w = (int)Math.Round((Width - 1) * value);
+            if (w >= Height) Theme.FillRound(g, Theme.Primary, new Rectangle(0, 0, w, Height - 1), Height / 2);
+        }
+    }
+
     // Round colour button used to pick the accent colour.
     class Swatch : Canvas
     {
