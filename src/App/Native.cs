@@ -91,6 +91,71 @@ namespace Deck
             try { SetWindowTheme(hwnd, dark ? "DarkMode_Explorer" : "Explorer", null); } catch { }
         }
 
+        // ---------- global hotkeys ----------
+        public const int WM_HOTKEY = 0x0312;
+        public const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4, MOD_NOREPEAT = 0x4000;
+        [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+        [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hwnd, int id);
+
+        // ---------- screens ----------
+        [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+        public const int WM_DPICHANGED = 0x02E0;
+
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
+        [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT point, uint flags);
+        [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint dpiX, out uint dpiY);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
+        // Each screen keeps its own scaling (Windows 10 1703 and later), so Deck is drawn sharp on
+        // every one instead of being stretched by Windows. Older Windows: the main screen's scaling.
+        public static void UsePerScreenScaling()
+        {
+            try { if (SetProcessDpiAwarenessContext((IntPtr)(-4))) return; } catch { }
+            try { SetProcessDPIAware(); } catch { }
+        }
+
+        // The scaling of the screen at a point: 1 at 100%, 1.75 at 175%. 0 when it can't be read.
+        public static float ScaleAt(Point p)
+        {
+            try
+            {
+                POINT pt; pt.X = p.X; pt.Y = p.Y;
+                uint x, y;
+                if (GetDpiForMonitor(MonitorFromPoint(pt, 2), 0, out x, out y) == 0 && x > 0) return x / 96f;
+            }
+            catch { }
+            return 0;
+        }
+
+        // The scaling a window is shown at. 0 when it can't be read.
+        public static float ScaleOf(IntPtr hwnd)
+        {
+            try { uint dpi = GetDpiForWindow(hwnd); return dpi > 0 ? dpi / 96f : 0; } catch { return 0; }
+        }
+
+        // ---------- system load ----------
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MEMORYSTATUSEX
+        {
+            public uint Length, MemoryLoad;
+            public ulong TotalPhys, AvailPhys, TotalPageFile, AvailPageFile, TotalVirtual, AvailVirtual, AvailExtendedVirtual;
+        }
+        [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+        [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX status);
+
+        // Graphics adapters, asked the way Task Manager does (no driver, no administrator rights).
+        [StructLayout(LayoutKind.Sequential)]
+        public struct D3DKMT_ADAPTERINFO { public uint Handle; public long Luid; public uint Sources; public int PrecisePresent; }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct D3DKMT_ENUMADAPTERS2 { public uint Count; public IntPtr Adapters; }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct D3DKMT_QUERYADAPTERINFO { public uint Handle; public int Type; public IntPtr Data; public uint Size; }
+        [DllImport("gdi32.dll")] public static extern int D3DKMTEnumAdapters2(ref D3DKMT_ENUMADAPTERS2 list);
+        [DllImport("gdi32.dll")] public static extern int D3DKMTQueryAdapterInfo(ref D3DKMT_QUERYADAPTERINFO query);
+        [DllImport("gdi32.dll")] public static extern int D3DKMTCloseAdapter(ref uint handle);
+
         // ---------- processes ----------
         public const uint PROCESS_TERMINATE = 0x0001;
         public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;

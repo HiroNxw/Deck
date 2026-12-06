@@ -107,7 +107,7 @@ namespace Deck
         // for the user to do.
         public static void FillAndSubmit(SignInForm form, string username, string password)
         {
-            const string lost = "L'écran de connexion Riot a changé pendant le remplissage. Réessaie.";
+            string lost = L.T("L'écran de connexion Riot a changé pendant le remplissage. Réessaie.");
             ValuePattern userBox, passBox;
             try
             {
@@ -127,7 +127,7 @@ namespace Deck
                 try { taken = userBox.Current.Value == username && (passBox.Current.Value ?? "").Length == password.Length; }
                 catch (Exception) { throw new SwitchException(lost); }
                 if (taken) break;
-                if (DateTime.UtcNow >= deadline) throw new SwitchException("Le Riot Client n'a pas accepté les identifiants. Réessaie.");
+                if (DateTime.UtcNow >= deadline) throw new SwitchException(L.T("Le Riot Client n'a pas accepté les identifiants. Réessaie."));
                 Thread.Sleep(100);
             }
 
@@ -158,7 +158,7 @@ namespace Deck
                 if (DateTime.UtcNow >= deadline)
                 {
                     Native.SetForegroundWindow(form.Window);
-                    throw new SwitchException("Les identifiants sont remplis, mais le bouton de connexion n'a pas réagi. Appuie sur Entrée dans le Riot Client.");
+                    throw new SwitchException(L.T("Les identifiants sont remplis, mais le bouton de connexion n'a pas réagi. Appuie sur Entrée dans le Riot Client."));
                 }
                 Thread.Sleep(100);
             }
@@ -169,32 +169,32 @@ namespace Deck
         public static string Describe()
         {
             string exe = RiotInstall.ClientPath();
-            if (exe == null) return "Riot Client : introuvable. Est-il installé ?";
-            string text = "Riot Client : " + exe + "\n";
+            if (exe == null) return L.T("Riot Client : introuvable. Est-il installé ?");
+            string text = L.T("Riot Client : ") + exe + "\n";
 
             List<RunningProcess> ui = Processes.Find(RiotInstall.ClientUiExes, System.IO.Path.GetDirectoryName(exe));
             List<IntPtr> windows = Processes.WindowsOf(ui);
             Processes.DisposeAll(ui);
-            if (windows.Count == 0) return text + "Fenêtre du client : aucune. Ouvre le Riot Client sur son écran de connexion et relance la vérification.";
+            if (windows.Count == 0) return text + L.T("Fenêtre du client : aucune. Ouvre le Riot Client sur son écran de connexion et relance la vérification.");
 
             foreach (IntPtr w in windows)
             {
                 SignInForm form = Find(w);
                 if (form == null) continue;
-                string remember = "introuvable", submit = "introuvable";
+                string remember = L.T("introuvable"), submit = L.T("introuvable");
                 try
                 {
                     AutomationElement box = ById(form.Root, RememberId);
                     object toggle;
-                    if (box != null && box.TryGetCurrentPattern(TogglePattern.Pattern, out toggle)) remember = ((TogglePattern)toggle).Current.ToggleState == ToggleState.On ? "coché" : "non coché";
+                    if (box != null && box.TryGetCurrentPattern(TogglePattern.Pattern, out toggle)) remember = ((TogglePattern)toggle).Current.ToggleState == ToggleState.On ? L.T("coché") : L.T("non coché");
                     AutomationElement button = SubmitButton(form.Root);
-                    if (button != null) submit = button.Current.IsEnabled ? "trouvé, actif" : "trouvé, inactif tant que les champs sont vides";
+                    if (button != null) submit = button.Current.IsEnabled ? L.T("trouvé, actif") : L.T("trouvé, inactif tant que les champs sont vides");
                 }
                 catch { }
-                return text + "Fenêtre du client : ouverte\nChamp nom d'utilisateur : trouvé\nChamp mot de passe : trouvé, masqué\n« Rester connecté » : " + remember + "\nBouton de connexion : " + submit
-                    + "\n\nDeck peut remplir cet écran de connexion.";
+                return text + L.T("Fenêtre du client : ouverte\nChamp nom d'utilisateur : trouvé\nChamp mot de passe : trouvé, masqué\n« Rester connecté » : ") + remember + L.T("\nBouton de connexion : ") + submit
+                    + L.T("\n\nDeck peut remplir cet écran de connexion.");
             }
-            return text + "Fenêtre du client : ouverte, mais sans formulaire de connexion.\nSi tu es connecté, déconnecte-toi d'abord dans le client. Si l'écran de connexion est affiché, Riot l'a modifié et Deck ne peut pas le remplir.";
+            return text + L.T("Fenêtre du client : ouverte, mais sans formulaire de connexion.\nSi tu es connecté, déconnecte-toi d'abord dans le client. Si l'écran de connexion est affiché, Riot l'a modifié et Deck ne peut pas le remplir.");
         }
     }
 }

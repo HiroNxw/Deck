@@ -4,7 +4,9 @@ $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Add-Type -AssemblyName System.Drawing
 
-if (Get-Process Deck -ErrorAction SilentlyContinue) { "Deck is running. Exit it from its tray icon first, then build again."; exit 1 }
+# The exe can't be replaced while it runs. A Deck running from another folder doesn't matter.
+$target = Join-Path $dir 'Deck.exe'
+if (Get-Process Deck -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $target }) { "Deck is running. Exit it from its tray icon first, then build again."; exit 1 }
 
 # ---------- app icon: dark rounded tile with two stacked cards ----------
 function New-RoundPath([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
@@ -93,7 +95,7 @@ $fonts = Join-Path $dir 'assets\fonts'
     "/resource:$fonts\Geist-Regular.ttf,Deck.Fonts.Geist-Regular.ttf" `
     "/resource:$fonts\Geist-Medium.ttf,Deck.Fonts.Geist-Medium.ttf" `
     "/resource:$fonts\Geist-SemiBold.ttf,Deck.Fonts.Geist-SemiBold.ttf" `
-    /r:System.Windows.Forms.DataVisualization.dll /r:System.Management.dll `
+    /r:System.Windows.Forms.DataVisualization.dll /r:System.Management.dll /r:System.Security.dll `
     "/r:$fw\WPF\UIAutomationClient.dll" "/r:$fw\WPF\UIAutomationTypes.dll" "/r:$fw\WPF\WindowsBase.dll" `
     "/recurse:$dir\src\*.cs" 2>&1
 $code = $LASTEXITCODE

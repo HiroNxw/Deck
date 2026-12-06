@@ -97,14 +97,25 @@ namespace Deck
             return b;
         }
 
+        // A keyboard shortcut. changed gets the new combination ("" for none) and returns the one
+        // to show: the same when it was accepted, the old one when it wasn't.
+        public HotkeyBox Hotkey(string label, string combo, Func<string, string> changed)
+        {
+            HotkeyBox box = new HotkeyBox(Theme.Px(190));
+            box.Combo = combo;
+            box.Changed += delegate { box.Combo = changed(box.Combo); box.Invalidate(); };
+            Row(label, box);
+            return box;
+        }
+
         // A dim explanatory line under the previous row.
         public Txt Note(string text)
         {
             Txt note = new Txt(text, Theme.Sub, Tone.Dim);
-            note.Location = new Point(left, y - Theme.Px(6));
+            note.Location = new Point(left, y - Theme.Px(2));   // clear of a text box or button in the row above
             note.Width = width;
             parent.Controls.Add(note);
-            y += Theme.Px(20);
+            y += Theme.Px(24);
             return note;
         }
 
@@ -140,15 +151,16 @@ namespace Deck
             AutoScroll = true;
 
             int m = Theme.Px(28);
-            Txt title = new Txt("Paramètres", Theme.Title, Tone.Normal);
+            Txt title = new Txt(L.T("Paramètres"), Theme.Title, Tone.Normal);
             title.Location = new Point(m, Theme.Px(22));
             Controls.Add(title);
 
             SettingsBuilder b = new SettingsBuilder(this, m, Theme.Px(620), title.Bottom + Theme.Px(18));
-            b.Section("Général");
-            b.Row("Apparence", AppearanceButtons());
-            b.Row("Couleur d'accent", AccentSwatches());
-            b.Toggle("Lancer Deck à l'ouverture de session Windows", Startup.State() == StartupState.On, delegate(bool on)
+            b.Section(L.T("Général"));
+            b.Row(L.T("Apparence"), AppearanceButtons());
+            b.Row(L.T("Couleur d'accent"), AccentSwatches());
+            b.Row(L.T("Langue"), LanguageButtons());
+            b.Toggle(L.T("Lancer Deck à l'ouverture de session Windows"), Startup.State() == StartupState.On, delegate(bool on)
             {
                 if (on) Startup.Enable(app.ExePath); else Startup.Disable();
                 ShowStartupNote();
@@ -156,7 +168,7 @@ namespace Deck
             startupNote = b.Note("");
             ShowStartupNote();
 
-            b.Section("Modules");
+            b.Section(L.T("Modules"));
             foreach (IModule module in app.Modules)
             {
                 IModule target = module;
@@ -166,25 +178,29 @@ namespace Deck
                     BeginInvoke((MethodInvoker)delegate { app.SetModuleEnabled(target, on); });
                 });
             }
-            b.Note("Un module désactivé ne fait rien en arrière-plan et disparaît de la barre latérale et du menu.");
+            b.Note(L.T("Un module désactivé ne fait rien en arrière-plan et disparaît de la barre latérale et du menu."));
 
             foreach (IModule module in app.ActiveModules()) module.AddSettings(b);
 
-            b.Section("À propos");
-            updateButton = b.Button("Deck " + Info.Version, "Vérifier les mises à jour", delegate
+            b.Section(L.T("À propos"));
+            updateButton = b.Button("Deck " + Info.Version, L.T("Vérifier les mises à jour"), delegate
             {
                 if (app.Update != null) app.InstallUpdate(); else app.CheckForUpdates(true);
             });
             // Wide enough for either of its two labels, so it doesn't jump when the text changes.
-            int wide = Math.Max(updateButton.Width, Canvas.Measure("Installer la version 00.00.00", Theme.BodyBold).Width + Theme.Px(28));
+            int wide = Math.Max(updateButton.Width, Canvas.Measure(L.T("Installer la version 00.00.00"), Theme.BodyBold).Width + Theme.Px(28));
             updateButton.Left -= wide - updateButton.Width;
             updateButton.Width = wide;
             updateNote = b.Note("");
-            b.Toggle("Chercher les mises à jour au démarrage", app.AutoCheckUpdates, delegate(bool on) { app.AutoCheckUpdates = on; });
-            b.Button("Réglages et journaux", "Ouvrir le dossier", delegate
+            b.Toggle(L.T("Chercher les mises à jour au démarrage"), app.AutoCheckUpdates, delegate(bool on) { app.AutoCheckUpdates = on; });
+            b.Button(L.T("Réglages et journaux"), L.T("Ouvrir le dossier"), delegate
             {
                 try { Process.Start("explorer.exe", "\"" + app.DataDir + "\""); } catch { }
             });
+            Btn export = new Btn(L.T("Exporter"), BtnKind.Outline), import = new Btn(L.T("Importer"), BtnKind.Outline);
+            export.Click += delegate { ExportSettings(); };
+            import.Click += delegate { ImportSettings(); };
+            b.Row(L.T("Réglages (sans comptes ni mots de passe)"), SettingsBuilder.Group(Theme.Px(8), export, import));
             ShowUpdateState();
             app.UpdateChanged += ShowUpdateState;
 
@@ -196,7 +212,7 @@ namespace Deck
         Control AppearanceButtons()
         {
             string current = app.Cfg.Get("app.Appearance", "system");
-            string[] names = { "Système", "Clair", "Sombre" };
+            string[] names = { L.T("Système"), L.T("Clair"), L.T("Sombre") };
             Control[] buttons = new Control[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
@@ -207,6 +223,51 @@ namespace Deck
                 buttons[i] = b;
             }
             return SettingsBuilder.Group(Theme.Px(2), buttons);
+        }
+
+        // Changing the language restarts Deck, so every page is built in the new one.
+        Control LanguageButtons()
+        {
+            Control[] buttons = new Control[L.Codes.Length];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                string code = L.Codes[i];
+                Btn b = new Btn(L.Names[i], BtnKind.Ghost);
+                b.Checked = code == L.Code;
+                b.Click += delegate { BeginInvoke((MethodInvoker)delegate { app.SetLanguage(code); }); };
+                buttons[i] = b;
+            }
+            return SettingsBuilder.Group(Theme.Px(2), buttons);
+        }
+
+        void ExportSettings()
+        {
+            using (SaveFileDialog dialog = new SaveFileDialog())
+            {
+                dialog.Title = L.T("Exporter les réglages");
+                dialog.Filter = L.T("Réglages Deck") + " (*.ini)|*.ini";
+                dialog.FileName = "deck-settings.ini";
+                if (dialog.ShowDialog(app.Window) != DialogResult.OK) return;
+                try { app.Cfg.Export(dialog.FileName); }
+                catch (Exception ex) { Dialogs.Info(app.Window, L.T("Exporter les réglages"), L.T("L'export a échoué\u00a0: ") + ex.Message); }
+            }
+        }
+
+        void ImportSettings()
+        {
+            using (OpenFileDialog dialog = new OpenFileDialog())
+            {
+                dialog.Title = L.T("Importer des réglages");
+                dialog.Filter = L.T("Réglages Deck") + " (*.ini)|*.ini";
+                if (dialog.ShowDialog(app.Window) != DialogResult.OK) return;
+                if (!Dialogs.Confirm(app.Window, L.T("Importer des réglages"), L.T("Remplacer tes réglages actuels par ceux de ce fichier\u00a0? Deck redémarre juste après. Les comptes et les mots de passe ne sont pas concernés."), L.T("Importer"), false)) return;
+                try
+                {
+                    if (app.Cfg.Import(dialog.FileName) == 0) Dialogs.Info(app.Window, L.T("Importer des réglages"), L.T("Ce fichier ne contient aucun réglage Deck."));
+                    else app.Restart();
+                }
+                catch (Exception ex) { Dialogs.Info(app.Window, L.T("Importer des réglages"), L.T("L'import a échoué\u00a0: ") + ex.Message); }
+            }
         }
 
         Control AccentSwatches()
@@ -234,8 +295,8 @@ namespace Deck
             StartupState state = Startup.State();
             string last = app.Cfg.Get("app.LastAutoStart", "");
             string text = "";
-            if (state == StartupState.DisabledInWindows) text = "Désactivé dans les paramètres de démarrage de Windows. Réactive-le ici.";
-            else if (state == StartupState.On) text = last.Length > 0 ? "Dernier lancement par Windows : " + last + "." : "Windows n'a pas encore lancé Deck. Cette ligne se met à jour à la prochaine ouverture de session.";
+            if (state == StartupState.DisabledInWindows) text = L.T("Désactivé dans les paramètres de démarrage de Windows. Réactive-le ici.");
+            else if (state == StartupState.On) text = last.Length > 0 ? L.T("Dernier lancement par Windows : ") + last + "." : L.T("Windows n'a pas encore lancé Deck. Cette ligne se met à jour à la prochaine ouverture de session.");
             startupNote.Set(text, Tone.Dim);
         }
 
@@ -246,13 +307,17 @@ namespace Deck
             if (app.SourceCopy)
             {
                 updateButton.Enabled = false;
-                updateNote.Set("Copie de développement\u00a0: elle se met à jour avec build.ps1, pas depuis GitHub.", Tone.Dim);
+                updateNote.Set(L.T("Copie de développement\u00a0: elle se met à jour avec build.ps1, pas depuis GitHub."), Tone.Dim);
                 return;
             }
-            updateButton.Text = app.Update != null ? "Installer la version " + app.Update.Version : "Vérifier les mises à jour";
+            updateButton.Text = app.Update != null ? L.T("Installer la version ") + app.Update.Version : L.T("Vérifier les mises à jour");
             updateButton.Invalidate();
             updateNote.Set(app.UpdateStatus, Tone.Dim);
         }
+
+        // A scrolling panel jumps to whichever control takes the keyboard focus, which would
+        // open the page scrolled down to its first text box. It stays where the user put it.
+        protected override Point ScrollToControl(Control activeControl) { return DisplayRectangle.Location; }
 
         protected override void Dispose(bool disposing)
         {

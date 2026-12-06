@@ -64,7 +64,7 @@ namespace Deck
                 catch (Exception ex)
                 {
                     Log.Error("install", ex);
-                    Dialogs.Info(null, "Installation impossible", ex.Message);
+                    Dialogs.Info(null, L.T("Installation impossible"), ex.Message);
                 }
             }
         }
@@ -202,21 +202,21 @@ namespace Deck
         public bool StartWithWindows { get { return startup.Checked; } }
         public bool DesktopShortcut { get { return desktop.Checked; } }
 
-        public InstallDialog() : base(Install.InstalledVersion() == null ? "Installer Deck" : "Mettre à jour Deck")
+        public InstallDialog() : base(Install.InstalledVersion() == null ? L.T("Installer Deck") : L.T("Mettre à jour Deck"))
         {
             int m = Theme.Px(22), width = Theme.Px(460), inner = width - 2 * m;
             string installed = Install.InstalledVersion();
             string text = installed == null
-                ? "Deck " + Info.Version + " va s'installer pour ton compte Windows, sans droits administrateur. Il apparaîtra dans le menu Démarrer et dans la liste des applications installées."
-                : "Deck " + installed + " est déjà installé. Le remplacer par la version " + Info.Version + " ? Tes réglages et tes comptes ne changent pas.";
+                ? "Deck " + Info.Version + L.T(" va s'installer pour ton compte Windows, sans droits administrateur. Il apparaîtra dans le menu Démarrer et dans la liste des applications installées.")
+                : "Deck " + installed + L.T(" est déjà installé. Le remplacer par la version ") + Info.Version + L.T(" ? Tes réglages et tes comptes ne changent pas.");
             Para intro = Paragraph(text, m, m, inner, Tone.Normal);
             int y = intro.Bottom + Theme.Px(18);
-            y = Option("Lancer Deck à l'ouverture de session Windows", startup, m, y, width);
-            y = Option("Ajouter un raccourci sur le Bureau", desktop, m, y, width);
+            y = Option(L.T("Lancer Deck à l'ouverture de session Windows"), startup, m, y, width);
+            y = Option(L.T("Ajouter un raccourci sur le Bureau"), desktop, m, y, width);
             y += Theme.Px(10);
 
-            Btn install = new Btn(installed == null ? "Installer" : "Mettre à jour", BtnKind.Primary);
-            Btn cancel = new Btn("Annuler", BtnKind.Outline);
+            Btn install = new Btn(installed == null ? L.T("Installer") : L.T("Mettre à jour"), BtnKind.Primary);
+            Btn cancel = new Btn(L.T("Annuler"), BtnKind.Outline);
             install.Width = Math.Max(install.PreferredWidth(), Theme.Px(100));
             cancel.Width = Theme.Px(92);
             install.Location = new Point(width - m - install.Width, y);
@@ -246,19 +246,19 @@ namespace Deck
 
         public bool RemoveData { get { return data.Checked; } }
 
-        public UninstallDialog() : base("Désinstaller Deck")
+        public UninstallDialog() : base(L.T("Désinstaller Deck"))
         {
             int m = Theme.Px(22), width = Theme.Px(460), inner = width - 2 * m;
-            Para intro = Paragraph("Désinstaller Deck de ce PC ? Le programme, ses raccourcis et son lancement au démarrage seront supprimés.", m, m, inner, Tone.Normal);
+            Para intro = Paragraph(L.T("Désinstaller Deck de ce PC ? Le programme, ses raccourcis et son lancement au démarrage seront supprimés."), m, m, inner, Tone.Normal);
             int y = intro.Bottom + Theme.Px(18);
-            Txt label = new Txt("Supprimer aussi mes réglages, journaux et comptes Riot", Theme.Body, Tone.Normal);
+            Txt label = new Txt(L.T("Supprimer aussi mes réglages, journaux et comptes Riot"), Theme.Body, Tone.Normal);
             label.Location = new Point(m, y + (data.Height - label.Height) / 2);
             data.Location = new Point(width - m - data.Width, y);
             Controls.Add(label); Controls.Add(data);
             y += data.Height + Theme.Px(24);
 
-            Btn remove = new Btn("Désinstaller", BtnKind.Destructive);
-            Btn cancel = new Btn("Annuler", BtnKind.Outline);
+            Btn remove = new Btn(L.T("Désinstaller"), BtnKind.Destructive);
+            Btn cancel = new Btn(L.T("Annuler"), BtnKind.Outline);
             remove.Width = Math.Max(remove.PreferredWidth(), Theme.Px(100));
             cancel.Width = Theme.Px(92);
             remove.Location = new Point(width - m - remove.Width, y);

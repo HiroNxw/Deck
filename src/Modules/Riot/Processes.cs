@@ -22,9 +22,8 @@ namespace Deck
         public RunningProcess(uint pid, string snapshotName)
         {
             Pid = pid;
-            uint watch = Native.PROCESS_QUERY_LIMITED_INFORMATION | Native.SYNCHRONIZE;
-            handle = Native.OpenProcess(watch | Native.PROCESS_TERMINATE, false, pid);
-            if (handle == IntPtr.Zero) handle = Native.OpenProcess(watch, false, pid);
+            // Only the right to ask its path and to wait for it to exit, like Task Manager.
+            handle = Native.OpenProcess(Native.PROCESS_QUERY_LIMITED_INFORMATION | Native.SYNCHRONIZE, false, pid);
             if (handle != IntPtr.Zero)
             {
                 StringBuilder path = new StringBuilder(1024);
@@ -56,9 +55,14 @@ namespace Deck
             return handle != IntPtr.Zero && Native.WaitForSingleObject(handle, (uint)Math.Max(0, milliseconds)) == Native.WAIT_OBJECT_0;
         }
 
+        // The right to end a process is only asked for here, for one Deck is really about to end.
         public void Terminate()
         {
-            if (handle != IntPtr.Zero) Native.TerminateProcess(handle, 1);
+            if (handle == IntPtr.Zero) return;   // while this handle is open the id can't pass to another process
+            IntPtr end = Native.OpenProcess(Native.PROCESS_TERMINATE, false, Pid);
+            if (end == IntPtr.Zero) return;
+            Native.TerminateProcess(end, 1);
+            Native.CloseHandle(end);
         }
 
         public void Dispose()
@@ -70,15 +74,21 @@ namespace Deck
 
     static class Processes
     {
-        // Every running process, opened. Dispose them when done (see DisposeAll).
-        public static List<RunningProcess> All()
+        // Running processes whose executable is named one of names, opened. Dispose them when
+        // done (see DisposeAll).
+        //
+        // The names come from Windows' process list, which needs no access to the processes
+        // themselves. Only the ones that match are opened, so Deck never touches any other
+        // program: in particular not a game from another publisher or its anti-cheat.
+        public static List<RunningProcess> Named(ICollection<string> names)
         {
             List<RunningProcess> list = new List<RunningProcess>();
             foreach (Process p in Process.GetProcesses())
             {
                 try
                 {
-                    if (p.Id > 4) list.Add(new RunningProcess((uint)p.Id, p.ProcessName + ".exe"));   // 0 and 4 are Windows itself
+                    string exe = p.ProcessName + ".exe";
+                    if (p.Id > 4 && names.Contains(exe)) list.Add(new RunningProcess((uint)p.Id, exe));   // 0 and 4 are Windows itself
                 }
                 catch { }
                 finally { p.Dispose(); }
@@ -90,9 +100,9 @@ namespace Deck
         public static List<RunningProcess> Find(string[] exes, string folder)
         {
             List<RunningProcess> found = new List<RunningProcess>();
-            foreach (RunningProcess p in All())
+            foreach (RunningProcess p in Named(new HashSet<string>(exes, StringComparer.OrdinalIgnoreCase)))
             {
-                if (p.IsAnyOf(exes) && p.IsInside(folder)) found.Add(p); else p.Dispose();
+                if (p.IsInside(folder)) found.Add(p); else p.Dispose();
             }
             return found;
         }

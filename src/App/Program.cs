@@ -5,6 +5,7 @@
 //   --uninstall [--quiet] remove the installed program; --quiet asks nothing and keeps settings and accounts
 //   --update              install the latest release if it is newer than this copy, then start it
 //   --snapshot <folder>   save a picture of every page into <folder> and exit (self check)
+//       with --scale 1.75 (draw as on a 175% screen) and --lang en (in English)
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -38,6 +39,17 @@ namespace Deck
             catch { return Install.DataFolder; }
         }
 
+        // Sets the interface language ("fr" or "en"), and with it how dates and numbers are written.
+        static void UseLanguage(string code)
+        {
+            L.Code = code == "en" ? "en" : "fr";
+            CultureInfo culture = L.Culture();
+            CultureInfo.DefaultThreadCurrentCulture = culture;
+            CultureInfo.DefaultThreadCurrentUICulture = culture;
+            Thread.CurrentThread.CurrentCulture = culture;
+            Thread.CurrentThread.CurrentUICulture = culture;
+        }
+
         [STAThread]
         static void Main(string[] args)
         {
@@ -47,6 +59,9 @@ namespace Deck
             {
                 if (args[i] == Startup.Argument) options.StartedByWindows = true;
                 else if (args[i] == "--snapshot" && i + 1 < args.Length) options.SnapshotDir = Path.GetFullPath(args[++i]);
+                else if (args[i] == "--scale" && i + 1 < args.Length) float.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out options.Scale);
+                else if (args[i] == "--lang" && i + 1 < args.Length) options.Language = args[++i];
+                else if (args[i] == "--screens") options.ScreenTest = true;
                 else if (args[i] == "--install") install = true;
                 else if (args[i] == "--uninstall") uninstall = true;
                 else if (args[i] == "--quiet") quiet = true;
@@ -55,14 +70,7 @@ namespace Deck
             }
             bool snapshot = options.SnapshotDir != null;
 
-            // The interface is in French whatever language Windows is set to (dates, decimal commas).
-            CultureInfo french = new CultureInfo("fr-FR");
-            CultureInfo.DefaultThreadCurrentCulture = french;
-            CultureInfo.DefaultThreadCurrentUICulture = french;
-            Thread.CurrentThread.CurrentCulture = french;
-            Thread.CurrentThread.CurrentUICulture = french;
-
-            try { Native.SetProcessDPIAware(); } catch { }
+            Native.UsePerScreenScaling();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -73,6 +81,7 @@ namespace Deck
             if (install || uninstall || (!snapshot && !update && !installed && !Install.IsPortable(exeDir)))
             {
                 Log.Dir = Path.GetTempPath();
+                UseLanguage(L.OfWindows());
                 Theme.Init();
                 Theme.Apply("system", Theme.DefaultAccent);
                 if (uninstall) Install.Uninstall(quiet);
@@ -84,6 +93,12 @@ namespace Deck
             string dataDir = snapshot ? Path.Combine(options.SnapshotDir, "data") : installed ? Install.DataFolder : PortableData(exeDir);
             Directory.CreateDirectory(dataDir);
             Log.Dir = dataDir;
+
+            // The language chosen in Settings. A copy that has never run takes Windows' language;
+            // settings from before the choice existed are from the French-only versions.
+            string settings = Path.Combine(dataDir, "settings.ini");
+            if (snapshot) UseLanguage(options.Language ?? "fr");
+            else UseLanguage(File.Exists(settings) ? new Config(settings).Get("app.Language", "fr") : L.OfWindows());
 
             if (update)
             {

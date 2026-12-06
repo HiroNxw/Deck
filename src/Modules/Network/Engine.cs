@@ -15,14 +15,53 @@ namespace Deck
         public long T;    // local time, in ticks
         public short R;   // router ping in ms, -1 = lost
         public short I;   // internet ping in ms, -1 = lost
+        public short G;   // game server ping in ms, -1 = lost, -2 = not measured (no game server set)
     }
 
     // One lag spike: consecutive seconds where the internet ping was above the threshold or lost.
     class SpikeEvent
     {
         public long Start, End;
-        public int PeakI = -1, PeakR = -1, Lost, Seconds;
-        public bool Local;   // the router ping was bad too, so the problem is between the PC and the router
+        public int PeakI = -1, PeakR = -1, PeakG = -1, Lost, Seconds;
+        public bool Local;      // the router ping was bad too, so the problem is between the PC and the router
+        public bool GameSeen;   // the game server was being pinged during the spike
+        public bool GameBad;    // and its ping was above the threshold or lost too
+    }
+
+    // Says in words where the lag spikes of a period came from. It only reads what the pings
+    // show: a spike during which the router answered badly too is on the local side (the Wi-Fi
+    // or the cable, or the router itself); one during which the router answered well is beyond it.
+    static class Fault
+    {
+        public static void Count(List<SpikeEvent> spikes, out int local, out int beyond, out int gameSeen, out int gameBad)
+        {
+            local = 0; beyond = 0; gameSeen = 0; gameBad = 0;
+            foreach (SpikeEvent e in spikes)
+            {
+                if (e.Local) local++; else beyond++;
+                if (e.GameSeen) gameSeen++;
+                if (e.GameBad) gameBad++;
+            }
+        }
+
+        // spikes: the spikes of the period. wireless: the PC is on Wi-Fi.
+        // The counts use the same two words as the list below it, then one sentence of verdict.
+        public static string Summary(List<SpikeEvent> spikes, bool wireless)
+        {
+            int local, beyond, seen, bad;
+            Count(spikes, out local, out beyond, out seen, out bad);
+            if (local + beyond == 0) return L.T("Aucun pic de lag sur cette période : la connexion est restée stable.");
+
+            string link = wireless ? "Wi-Fi" : L.T("câble");
+            string text = local + L.T(" réseau local, ") + beyond + L.T(" côté Internet. ");
+            if (beyond == 0) text += L.T("Ça vient de chez toi (") + link + L.T(" ou routeur), pas du fournisseur.");
+            else if (local == 0) text += L.T("Routeur hors de cause : fournisseur ou Internet.");
+            else if (local > beyond) text += L.T("Surtout chez toi (") + link + L.T(" ou routeur).");
+            else if (beyond > local) text += L.T("Surtout le fournisseur ou Internet.");
+            else text += L.T("Autant l'un que l'autre.");
+            if (seen > 0) text += L.T(" Serveur de jeu touché : ") + bad + L.T(" sur ") + seen + ".";
+            return text;
+        }
     }
 
     class RangeStats
@@ -52,7 +91,7 @@ namespace Deck
             return Theme.Grey;
         }
 
-        public static string Ms(int ms) { return ms < 0 ? "PERDU" : ms.ToString(CultureInfo.InvariantCulture) + " ms"; }
+        public static string Ms(int ms) { return ms < 0 ? L.T("PERDU") : ms.ToString(CultureInfo.InvariantCulture) + " ms"; }
     }
 
     // Up to 24 hours of samples in memory, in time order.
@@ -64,10 +103,13 @@ namespace Deck
 
         static short Clamp(int v) { return (short)Math.Max(-1, Math.Min(30000, v)); }
 
-        public void Add(long t, int r, int i, int spikeMs)
+        // Like Clamp, but keeps -2 (not measured).
+        static short ClampGame(int v) { return (short)Math.Max(-2, Math.Min(30000, v)); }
+
+        public void Add(long t, int r, int i, int g, int spikeMs)
         {
             Sample s;
-            s.T = t; s.R = Clamp(r); s.I = Clamp(i);
+            s.T = t; s.R = Clamp(r); s.I = Clamp(i); s.G = ClampGame(g);
             S.Add(s);
             Feed(s, spikeMs);
             if (S.Count > 89000) Trim(t - TimeSpan.TicksPerDay);
@@ -98,6 +140,12 @@ namespace Deck
             if (s.I < 0) e.Lost++; else if (s.I > e.PeakI) e.PeakI = s.I;
             if (s.R > e.PeakR) e.PeakR = s.R;
             if (s.R < 0 || s.R > spikeMs) e.Local = true;
+            if (s.G != -2)
+            {
+                e.GameSeen = true;
+                if (s.G > e.PeakG) e.PeakG = s.G;
+                if (s.G < 0 || s.G > spikeMs) e.GameBad = true;
+            }
             Version++;
         }
 
@@ -137,6 +185,27 @@ namespace Deck
             return st;
         }
 
+        // One line of a daily log. Router and internet are always the last two columns. Logs
+        // written since the game server ping exists have seven columns, with the game ping third
+        // from the end; older lines have six and no game ping (g = -2). False for the header
+        // line and anything else that isn't a sample.
+        public static bool ParseLine(string line, out TimeSpan time, out int r, out int i, out int g)
+        {
+            time = TimeSpan.Zero; r = -1; i = -1; g = -2;
+            if (line == null || line.Length < 12 || line[2] != ':') return false;
+            string[] p = line.Split(',');
+            if (p.Length < 6) return false;
+            if (!TimeSpan.TryParseExact(p[0], "hh\\:mm\\:ss", CultureInfo.InvariantCulture, out time)) return false;
+            if (!int.TryParse(p[p.Length - 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out r)) return false;
+            if (!int.TryParse(p[p.Length - 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out i)) return false;
+            if (p.Length >= 7)
+            {
+                int game;
+                if (int.TryParse(p[p.Length - 3], NumberStyles.Integer, CultureInfo.InvariantCulture, out game) && game >= -2) g = game;
+            }
+            return true;
+        }
+
         // Read the last 24 hours back from the daily CSV logs so the graph is not empty after a restart.
         public void LoadHistory(string dir, int spikeMs)
         {
@@ -155,16 +224,12 @@ namespace Deck
                         string line;
                         while ((line = rd.ReadLine()) != null)
                         {
-                            if (line.Length < 12 || line[2] != ':') continue;
-                            string[] p = line.Split(',');
-                            if (p.Length < 6) continue;
-                            TimeSpan ts; int r, i;
-                            if (!TimeSpan.TryParseExact(p[0], "hh\\:mm\\:ss", CultureInfo.InvariantCulture, out ts)) continue;
-                            if (!int.TryParse(p[p.Length - 2], out r) || !int.TryParse(p[p.Length - 1], out i)) continue;
+                            TimeSpan ts; int r, i, g;
+                            if (!ParseLine(line, out ts, out r, out i, out g)) continue;
                             long t = day.Ticks + ts.Ticks;
                             if (t < min || t > now.Ticks) continue;
                             Sample s;
-                            s.T = t; s.R = Clamp(r); s.I = Clamp(i);
+                            s.T = t; s.R = Clamp(r); s.I = Clamp(i); s.G = ClampGame(g);
                             S.Add(s);
                         }
                     }
@@ -176,15 +241,19 @@ namespace Deck
         }
     }
 
+    // One second's pings, kept until every reply is in.
     class Probe
     {
         public DateTime At;
-        public Ping RP, IP;
-        public Task<PingReply> RT, IT;
+        public Ping RP, IP, GP;
+        public Task<PingReply> RT, IT, GT;
+        public bool Game;   // a game server was set when this probe was sent
     }
 
-    // Sends one ping to the router and one to the internet every second and records the results
-    // in memory and in a daily CSV file (netlog_yyyy-MM-dd.csv).
+    // Sends one ping to the router and one to the internet every second (and one to a game server
+    // when its address is set in Settings) and records the results in memory and in a daily CSV
+    // file (netlog_yyyy-MM-dd.csv). A ping is the same small network message the "ping" command
+    // sends; nothing here looks at a game or its files.
     // The round-trip time is measured by Windows itself, so running at low priority does not distort it.
     class Engine
     {
@@ -194,7 +263,7 @@ namespace Deck
 
         public string Router = "", Iface = "", Ssid = "", LinkText = "", LinkCsv = "";
         public bool Wireless;
-        public int LastR = -1, LastI = -1;
+        public int LastR = -1, LastI = -1, LastG = -2;
         public bool HasSample;
 
         public event Action SampleAdded;
@@ -279,6 +348,12 @@ namespace Deck
                 try { p.RP = new Ping(); p.RT = p.RP.SendPingAsync(Router, TimeoutMs); } catch { p.RT = null; }
             }
             try { p.IP = new Ping(); p.IT = p.IP.SendPingAsync(Cfg.Target, TimeoutMs); } catch { p.IT = null; }
+            string game = Cfg.GameTarget;
+            if (game.Length > 0)
+            {
+                p.Game = true;
+                try { p.GP = new Ping(); p.GT = p.GP.SendPingAsync(game, TimeoutMs); } catch { p.GT = null; }   // a name that can't be looked up counts as lost
+            }
             queue.Enqueue(p);
         }
 
@@ -288,12 +363,13 @@ namespace Deck
             while (queue.Count > 0)
             {
                 Probe p = queue.Peek();
-                bool done = (p.RT == null || p.RT.IsCompleted) && (p.IT == null || p.IT.IsCompleted);
+                bool done = (p.RT == null || p.RT.IsCompleted) && (p.IT == null || p.IT.IsCompleted) && (p.GT == null || p.GT.IsCompleted);
                 if (!done && (now - p.At).TotalSeconds < 4) break;
                 queue.Dequeue();
-                Record(p.At, Ms(p.RT), Ms(p.IT));
+                Record(p.At, Ms(p.RT), Ms(p.IT), p.Game ? Ms(p.GT) : -2);
                 try { if (p.RP != null) p.RP.Dispose(); } catch { }
                 try { if (p.IP != null) p.IP.Dispose(); } catch { }
+                try { if (p.GP != null) p.GP.Dispose(); } catch { }
             }
         }
 
@@ -305,7 +381,7 @@ namespace Deck
             return (r != null && r.Status == IPStatus.Success) ? (int)Math.Min(30000L, r.RoundtripTime) : -1;
         }
 
-        void Record(DateTime at, int r, int i)
+        void Record(DateTime at, int r, int i, int g)
         {
             string d = at.ToString("yyyy-MM-dd");
             if (d != day) OpenLog(at, d);
@@ -313,15 +389,15 @@ namespace Deck
             {
                 try
                 {
-                    writer.WriteLine(at.ToString("HH:mm:ss") + "," + Iface + "," + Ssid.Replace(',', ' ') + "," + LinkCsv + ","
-                        + r.ToString(CultureInfo.InvariantCulture) + "," + i.ToString(CultureInfo.InvariantCulture));
+                    writer.WriteLine(at.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "," + Iface.Replace(',', ' ') + "," + Ssid.Replace(',', ' ') + "," + LinkCsv + ","
+                        + g.ToString(CultureInfo.InvariantCulture) + "," + r.ToString(CultureInfo.InvariantCulture) + "," + i.ToString(CultureInfo.InvariantCulture));
                     if (++sinceFlush >= 10) { writer.Flush(); sinceFlush = 0; }
                 }
                 catch (Exception ex) { Log.Error("write", ex); }
             }
             int before = Data.Events.Count;
-            Data.Add(at.Ticks, r, i, Cfg.SpikeMs);
-            LastR = r; LastI = i; HasSample = true;
+            Data.Add(at.Ticks, r, i, g, Cfg.SpikeMs);
+            LastR = r; LastI = i; LastG = g; HasSample = true;
             if (Data.Events.Count > before && SpikeStarted != null) SpikeStarted(Data.Events[Data.Events.Count - 1]);
             if (SampleAdded != null) SampleAdded();
         }
@@ -336,7 +412,7 @@ namespace Deck
                 string f = Path.Combine(Dir, "netlog_" + d + ".csv");
                 bool isNew = !File.Exists(f);
                 writer = new StreamWriter(new FileStream(f, FileMode.Append, FileAccess.Write, FileShare.Read));
-                if (isNew) writer.WriteLine("time,iface,ssid,link,router_ms,internet_ms");
+                if (isNew) writer.WriteLine("time,iface,ssid,link,game_ms,router_ms,internet_ms");   // game_ms: -2 = no game server set
                 DateTime limit = at.Date.AddDays(-Cfg.KeepDays);
                 foreach (string old in Directory.GetFiles(Dir, "netlog_*.csv"))
                 {

@@ -1,5 +1,6 @@
 // Deck / Timers - the page: the timers with their countdown, restart, edit and a switch for
-// each; Add timer and the ready-made ROB RUN timers. Plus the dialog that adds or edits one.
+// each; Add timer, the floating countdown and the ready-made ROB RUN timers. Plus the dialog
+// that adds or edits one.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -13,7 +14,7 @@ namespace Deck
         readonly TimersModule module;
         readonly DeckApp app;
         readonly Txt title, subtitle, listLabel, actionsLabel, gameLabel;
-        readonly Btn add, addTax, addGrow;
+        readonly Btn add, widgetRow, addTax, addGrow;
         readonly TimerList list = new TimerList();
         readonly System.Windows.Forms.Timer second = new System.Windows.Forms.Timer();
 
@@ -23,19 +24,26 @@ namespace Deck
             this.app = app;
             BackColor = Theme.Bg;
 
-            title = new Txt("Minuteurs", Theme.Title, Tone.Normal);
-            subtitle = new Txt("Des rappels. Quand l'un arrive à zéro : une notification Windows et un son.", Theme.Soft, Tone.Dim);
-            listLabel = new Txt("Minuteurs", Theme.Label, Tone.Dim);
+            title = new Txt(L.T("Minuteurs"), Theme.Title, Tone.Normal);
+            subtitle = new Txt(L.T("Des rappels. Quand l'un arrive à zéro : une notification et un son."), Theme.Soft, Tone.Dim);
+            listLabel = new Txt(L.T("Minuteurs"), Theme.Label, Tone.Dim);
             list.Items = module.Items;
             list.Toggled += delegate(Reminder r) { module.SetOn(r, !r.On); };
             list.RestartRequested += delegate(Reminder r) { module.Restart(r); };
             list.EditRequested += delegate(Reminder r) { Edit(r, r.Kind); };
 
-            actionsLabel = new Txt("Actions", Theme.Label, Tone.Dim);
-            add = Row("Ajouter un minuteur", Reminder.Custom);
+            actionsLabel = new Txt(L.T("Actions"), Theme.Label, Tone.Dim);
+            add = Row(L.T("Ajouter un minuteur"), Reminder.Custom);
+            widgetRow = new Btn("", BtnKind.Ghost);
+            widgetRow.Glyph = "\uE718";
+            widgetRow.AlignLeft = true;
+            widgetRow.Height = Theme.Px(38);
+            widgetRow.Click += delegate { module.WidgetOn = !module.WidgetOn; };
+            Controls.Add(widgetRow);
+            ShowWidgetState();
             gameLabel = new Txt("ROB RUN", Theme.Label, Tone.Dim);
-            addTax = Row("Minuteur taxe (1 heure)", Reminder.Tax);
-            addGrow = Row("Minuteur drogue (table de culture, selon les modifications)", Reminder.Grow);
+            addTax = Row(L.T("Minuteur taxe (1 heure)"), Reminder.Tax);
+            addGrow = Row(L.T("Minuteur drogue (table de culture, selon les modifications)"), Reminder.Grow);
 
             Controls.Add(title); Controls.Add(subtitle); Controls.Add(listLabel); Controls.Add(list);
             Controls.Add(actionsLabel); Controls.Add(gameLabel);
@@ -69,9 +77,17 @@ namespace Deck
             base.Dispose(disposing);
         }
 
+        // The row that shows or hides the floating countdown says which of the two it will do.
+        void ShowWidgetState()
+        {
+            widgetRow.Text = module.WidgetOn ? L.T("Masquer le compte à rebours flottant") : L.T("Afficher le compte à rebours flottant");
+            widgetRow.Invalidate();
+        }
+
         void OnChanged()
         {
             if (IsDisposed) return;
+            ShowWidgetState();
             DoLayout();
             list.Invalidate();
         }
@@ -79,12 +95,14 @@ namespace Deck
         // timer: the one to change, or null to add one of the given kind.
         void Edit(Reminder timer, string kind)
         {
-            using (TimerDialog dialog = new TimerDialog(timer, kind))
+            // A new timer goes at the end of the list, so that is where its shortcut will be registered.
+            int index = timer == null ? module.Items.Count : module.Items.IndexOf(timer);
+            using (TimerDialog dialog = new TimerDialog(timer, kind, app.Hotkeys, TimersModule.HotkeyId(index)))
             {
                 if (dialog.ShowOver(app.Window) != DialogResult.OK) return;
                 if (dialog.Removed) module.Remove(timer);
-                else if (timer == null) module.Add(dialog.TimerName, dialog.Minutes, kind, dialog.Mods, dialog.Repeat);
-                else module.Update(timer, dialog.TimerName, dialog.Minutes, dialog.Mods, dialog.Repeat);
+                else if (timer == null) module.Add(dialog.TimerName, dialog.Minutes, kind, dialog.Mods, dialog.Repeat, dialog.Hotkey);
+                else module.Update(timer, dialog.TimerName, dialog.Minutes, dialog.Mods, dialog.Repeat, dialog.Hotkey);
             }
         }
 
@@ -92,7 +110,7 @@ namespace Deck
 
         void DoLayout()
         {
-            if (title == null || addGrow == null || Width < 50) return;
+            if (title == null || addGrow == null || widgetRow == null || Width < 50) return;
             int m = Theme.Px(28), w = Math.Min(ClientSize.Width - 2 * m, Theme.Px(560));
             int inset = Theme.Px(10);
             title.Location = new Point(m, Theme.Px(22));
@@ -107,7 +125,8 @@ namespace Deck
             actionsLabel.Location = new Point(m, y);
             y = actionsLabel.Bottom + Theme.Px(8);
             add.Bounds = new Rectangle(m - inset, y, w + 2 * inset, add.Height);
-            y = add.Bottom + Theme.Px(16);
+            widgetRow.Bounds = new Rectangle(m - inset, add.Bottom + Theme.Px(2), w + 2 * inset, widgetRow.Height);
+            y = widgetRow.Bottom + Theme.Px(16);
 
             gameLabel.Location = new Point(m, y);
             y = gameLabel.Bottom + Theme.Px(8);
@@ -189,8 +208,8 @@ namespace Deck
 
             if (Items.Count == 0)
             {
-                Size s = Measure(g, "Aucun minuteur pour l'instant. Ajoutes-en un ci-dessous.", Theme.Body);
-                DrawStr(g, "Aucun minuteur pour l'instant. Ajoutes-en un ci-dessous.", Theme.Body, Theme.TextDim, pad, (RowH - s.Height) / 2);
+                Size s = Measure(g, L.T("Aucun minuteur pour l'instant. Ajoutes-en un ci-dessous."), Theme.Body);
+                DrawStr(g, L.T("Aucun minuteur pour l'instant. Ajoutes-en un ci-dessous."), Theme.Body, Theme.TextDim, pad, (RowH - s.Height) / 2);
                 return;
             }
 
@@ -207,7 +226,7 @@ namespace Deck
 
                 // Right side first, so the name knows how much room is left.
                 Rectangle restart = PartRect(i, Restart);
-                string left = !r.On ? "Arrêté" : r.Ready ? "Prêt" : r.Left(now);
+                string left = !r.On ? L.T("Arrêté") : r.Ready ? L.T("Prêt") : r.Left(now);
                 Size ls = Measure(g, left, Theme.Body);
                 int leftX = restart.X - Theme.Px(14) - ls.Width;
                 DrawStr(g, left, Theme.Body, !r.On ? Theme.TextDim : r.Ready ? Theme.Yellow : Theme.Text, leftX, top + (RowH - ls.Height) / 2 - 1);
@@ -222,7 +241,7 @@ namespace Deck
                 x += nameW + Theme.Px(10);
                 if (right - x > Theme.Px(30))
                 {
-                    string detail = r.Length() + (r.Repeat ? ", en boucle" : "");
+                    string detail = r.Length() + (r.Repeat ? L.T(", en boucle") : "") + (r.Hotkey.Length > 0 ? "  ·  " + Hotkeys.Display(r.Hotkey) : "");
                     Size es = Measure(g, detail, Theme.Soft);
                     DrawStr(g, detail, Theme.Soft, Theme.TextDim, new Rectangle(x, top + (RowH - es.Height) / 2 - 1, right - x, es.Height));
                 }
@@ -238,21 +257,28 @@ namespace Deck
         readonly Btn minutes, hours;
         readonly Btn[] mods = new Btn[RobRun.GrowMods.Length];
         readonly Switch repeat;
+        readonly HotkeyBox hotkey;
         readonly Para error;
+        readonly Hotkeys hotkeys;   // to check that a shortcut is free; null in the self check
+        readonly string hotkeyId;   // the id this timer's shortcut is registered under
 
         // What was entered, once the dialog closed with OK.
-        public string TimerName = "";
+        public string TimerName = "", Hotkey = "";
         public int Minutes, Mods;
         public bool Repeat, Removed;
 
+        public TimerDialog(Reminder editing, string kind) : this(editing, kind, null, "") { }
+
         // editing: the timer to change, or null to add one. kind: Reminder.Custom, Tax or Grow.
-        public TimerDialog(Reminder editing, string kind) : base(editing == null ? "Ajouter un minuteur" : "Modifier le minuteur")
+        public TimerDialog(Reminder editing, string kind, Hotkeys hotkeys, string hotkeyId) : base(editing == null ? L.T("Ajouter un minuteur") : L.T("Modifier le minuteur"))
         {
+            this.hotkeys = hotkeys;
+            this.hotkeyId = hotkeyId;
             int m = Theme.Px(22), width = Theme.Px(470), inner = width - 2 * m;
             int y = m;
             bool grow = kind == Reminder.Grow;
 
-            y = Caption("Nom", m, y);
+            y = Caption(L.T("Nom"), m, y);
             name = new TextInput(inner);
             name.Box.MaxLength = 40;
             name.Location = new Point(m, y);
@@ -261,11 +287,11 @@ namespace Deck
 
             if (grow)
             {
-                y = Caption("Modifications de la table de culture", m, y);
+                y = Caption(L.T("Modifications de la table de culture"), m, y);
                 int x = m;
                 for (int i = 0; i < mods.Length; i++)
                 {
-                    Btn b = new Btn(RobRun.GrowMods[i] + "  -" + RobRun.GrowPercent[i] + "%", BtnKind.Outline);
+                    Btn b = new Btn(RobRun.GrowModName(i) + "  -" + RobRun.GrowPercent[i] + "%", BtnKind.Outline);
                     b.Width = b.PreferredWidth() - Theme.Px(8);
                     b.Location = new Point(x, y);
                     b.Click += delegate { b.SetChecked(!b.Checked); ShowGrowTime(); };
@@ -276,13 +302,13 @@ namespace Deck
                 y += Theme.Px(32) + Theme.Px(14);
             }
 
-            y = Caption(grow ? "Temps de pousse (suit les modifications, modifiable)" : "Durée", m, y);
+            y = Caption(grow ? L.T("Temps de pousse (suit les modifications, modifiable)") : L.T("Durée"), m, y);
             amount = new TextInput(Theme.Px(84));
             amount.Box.MaxLength = 5;
             amount.Location = new Point(m, y);
             Controls.Add(amount);
-            minutes = new Btn("minutes", BtnKind.Ghost);
-            hours = new Btn("heures", BtnKind.Ghost);
+            minutes = new Btn(L.T("minutes"), BtnKind.Ghost);
+            hours = new Btn(L.T("heures"), BtnKind.Ghost);
             minutes.Location = new Point(amount.Right + Theme.Px(10), y + (amount.Height - minutes.Height) / 2);
             hours.Location = new Point(minutes.Right + Theme.Px(2), minutes.Top);
             minutes.Click += delegate { SetUnit(false); };
@@ -290,21 +316,31 @@ namespace Deck
             Controls.Add(minutes); Controls.Add(hours);
             y = amount.Bottom + Theme.Px(16);
 
-            Txt repeatLabel = new Txt("Relancer automatiquement", Theme.Body, Tone.Normal);
+            Txt repeatLabel = new Txt(L.T("Relancer automatiquement"), Theme.Body, Tone.Normal);
             repeat = new Switch(false);
             repeatLabel.Location = new Point(m, y + (repeat.Height - repeatLabel.Height) / 2);
             repeat.Location = new Point(width - m - repeat.Width, y);
             Controls.Add(repeatLabel); Controls.Add(repeat);
             y = repeat.Bottom + Theme.Px(4);
-            Txt repeatNote = new Txt("Désactivé : il reste sur Prêt jusqu'à ce que tu le relances.", Theme.Sub, Tone.Dim);
+            Txt repeatNote = new Txt(L.T("Désactivé : il reste sur Prêt jusqu'à ce que tu le relances."), Theme.Sub, Tone.Dim);
             repeatNote.Location = new Point(m, y);
             Controls.Add(repeatNote);
-            y = repeatNote.Bottom + Theme.Px(10);
+            y = repeatNote.Bottom + Theme.Px(14);
+
+            y = Caption(L.T("Raccourci pour relancer (facultatif)"), m, y);
+            hotkey = new HotkeyBox(Theme.Px(190));
+            hotkey.Combo = editing != null ? editing.Hotkey : "";
+            hotkey.Location = new Point(m, y);
+            Controls.Add(hotkey);
+            Txt hotkeyNote = new Txt(L.T("Clique, puis appuie sur les touches."), Theme.Sub, Tone.Dim);
+            hotkeyNote.Location = new Point(hotkey.Right + Theme.Px(12), y + (hotkey.Height - hotkeyNote.Height) / 2);
+            Controls.Add(hotkeyNote);
+            y = hotkey.Bottom + Theme.Px(10);
 
             // Starting values: the timer being edited, or the defaults for its kind.
             int startMinutes = editing != null ? editing.Minutes : kind == Reminder.Custom ? 60 : kind == Reminder.Tax ? RobRun.TaxMinutes : RobRun.GrowMinutes(0);
-            name.Value = editing != null ? editing.Name : kind == Reminder.Tax ? "Minuteur taxe" : grow ? "Minuteur drogue" : "";
-            if (kind == Reminder.Custom) name.Placeholder = "Rappel de quoi ?";
+            name.Value = editing != null ? editing.Name : kind == Reminder.Tax ? L.T("Minuteur taxe") : grow ? L.T("Minuteur drogue") : "";
+            if (kind == Reminder.Custom) name.Placeholder = L.T("Rappel de quoi ?");
             repeat.Checked = editing != null ? editing.Repeat : kind == Reminder.Custom;
             for (int i = 0; grow && i < mods.Length; i++) mods[i].Checked = editing != null && (editing.Mods & (1 << i)) != 0;
             ShowMinutes(startMinutes);
@@ -312,8 +348,8 @@ namespace Deck
             error = Paragraph("", m, y, inner, Tone.Error);
             y += Theme.Px(30);
 
-            Btn save = new Btn("Enregistrer", BtnKind.Primary);
-            Btn cancel = new Btn("Annuler", BtnKind.Outline);
+            Btn save = new Btn(L.T("Enregistrer"), BtnKind.Primary);
+            Btn cancel = new Btn(L.T("Annuler"), BtnKind.Outline);
             save.Width = Math.Max(save.PreferredWidth(), Theme.Px(92));
             cancel.Width = Theme.Px(92);
             save.Location = new Point(width - m - save.Width, y);
@@ -326,7 +362,7 @@ namespace Deck
 
             if (editing != null)
             {
-                Btn remove = new Btn("Supprimer", BtnKind.Ghost);
+                Btn remove = new Btn(L.T("Supprimer"), BtnKind.Ghost);
                 remove.Glyph = "";
                 remove.Width = remove.PreferredWidth();
                 remove.Location = new Point(m - Theme.Px(6), y);
@@ -375,12 +411,15 @@ namespace Deck
         {
             string n = name.Value.Trim();
             int value;
-            if (n.Length == 0) { error.Set("Donne un nom au minuteur."); return; }
-            if (n.IndexOf('|') >= 0) { error.Set("Le nom ne peut pas contenir le caractère |."); return; }
-            if (!int.TryParse(amount.Value.Trim(), out value) || value < 1) { error.Set("Saisis un nombre entier, 1 ou plus."); return; }
+            if (n.Length == 0) { error.Set(L.T("Donne un nom au minuteur.")); return; }
+            if (n.IndexOf('|') >= 0) { error.Set(L.T("Le nom ne peut pas contenir le caractère |.")); return; }
+            if (!int.TryParse(amount.Value.Trim(), out value) || value < 1) { error.Set(L.T("Saisis un nombre entier, 1 ou plus.")); return; }
             long total = (long)value * (hours.Checked ? 60 : 1);
-            if (total > TimersModule.MaxMinutes) { error.Set("Un minuteur ne peut pas dépasser 7 jours."); return; }
+            if (total > TimersModule.MaxMinutes) { error.Set(L.T("Un minuteur ne peut pas dépasser 7 jours.")); return; }
+            string combo = hotkey.Combo;
+            if (hotkeys != null && combo.Length > 0 && !hotkeys.IsFree(combo, hotkeyId)) { error.Set(L.T("Raccourci déjà pris par Deck ou un autre programme.")); return; }
             TimerName = n;
+            Hotkey = combo;
             Minutes = (int)total;
             Mods = TickedMods();
             Repeat = repeat.Checked;

@@ -19,6 +19,10 @@ namespace Deck
 
         public bool AllowClose;
 
+        // The screen scaling the window's size in pixels was made for. Windows resizes a window
+        // that is dragged to another screen, but not one that is created or sits hidden on it.
+        float sizedFor;
+
         public MainWindow(DeckApp app)
         {
             this.app = app;
@@ -36,6 +40,7 @@ namespace Deck
             Controls.Add(host);
             Controls.Add(sidebar);
 
+            sizedFor = Theme.Scale;
             pageId = app.Cfg.Get("app.Page", SettingsId);
             ApplyColors();
             DoLayout();
@@ -46,7 +51,7 @@ namespace Deck
         {
             sidebar.Clear();
             foreach (IModule m in app.ActiveModules()) sidebar.Add(m.Id, m.Title, m.Glyph, false);
-            sidebar.Add(SettingsId, "Paramètres", "", true);
+            sidebar.Add(SettingsId, L.T("Paramètres"), "", true);
         }
 
         // A module was switched on or off: update the sidebar and build the current page again.
@@ -102,6 +107,72 @@ namespace Deck
             host.ResumeLayout();
             sidebar.Select(id);
             app.Cfg.Set("app.Page", id);
+        }
+
+        // After Theme.SetScale: everything is sized for the new scaling. The page is built again
+        // now when the window is showing, otherwise the next time it is shown.
+        public void Rescaled()
+        {
+            Font = Theme.Body;
+            Rectangle wa = Screen.FromControl(this).WorkingArea;
+            MinimumSize = new Size(Math.Min(Theme.Px(1080), wa.Width), Math.Min(Theme.Px(640), wa.Height));
+            DoLayout();
+            sidebar.Invalidate();
+            if (page == null) return;
+            if (Visible) ShowPage(pageId);
+            else
+            {
+                host.Controls.Remove(page);
+                page.Dispose();
+                page = null;
+            }
+        }
+
+        // For the self check: scrolls the current page to its n-th screenful (0 = top). False when
+        // the page doesn't scroll or has no such screenful.
+        public bool ScrollPage(int n)
+        {
+            ScrollableControl s = page as ScrollableControl;
+            if (s == null) return false;
+            int view = s.ClientSize.Height, most = Math.Max(0, s.DisplayRectangle.Height - view);
+            int y = n * (view - Theme.Px(60));
+            if (n > 0 && y >= most + view - Theme.Px(60)) return false;
+            s.AutoScrollPosition = new Point(0, Math.Min(y, most));
+            return true;
+        }
+
+        // Before the window is shown: its content and its size are made right for the screen it
+        // is on. A new window opens on the screen the mouse is on, which may not be the main one.
+        public void FitScreen()
+        {
+            float scale = Native.ScaleOf(Handle);
+            if (scale <= 0) return;
+            app.Rescale(scale);
+            if (Math.Abs(scale - sizedFor) < 0.01f || WindowState != FormWindowState.Normal) return;
+            float ratio = scale / sizedFor;
+            sizedFor = scale;
+            Rectangle wa = Screen.FromHandle(Handle).WorkingArea;
+            int w = Math.Min((int)Math.Round(Width * ratio), wa.Width), h = Math.Min((int)Math.Round(Height * ratio), wa.Height);
+            int x = Math.Max(wa.Left, Math.Min(Left + (Width - w) / 2, wa.Right - w)), y = Math.Max(wa.Top, Math.Min(Top + (Height - h) / 2, wa.Bottom - h));
+            Bounds = new Rectangle(x, y, w, h);
+        }
+
+        // Windows says the window is now on a screen with another scaling (it was dragged there,
+        // or the screen's setting changed) and suggests the size and place for it.
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == Native.WM_DPICHANGED && app.FollowsScreens)
+            {
+                float scale = ((int)(m.WParam.ToInt64() & 0xFFFF)) / 96f;
+                Native.RECT r = (Native.RECT)System.Runtime.InteropServices.Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
+                Log.Note("screen scaling for the window: " + Math.Round(scale * 100) + "%, suggested " + (r.Right - r.Left) + "x" + (r.Bottom - r.Top) + " at " + r.Left + "," + r.Top + " (window was " + Width + "x" + Height + ")");
+                app.Rescale(scale);
+                sizedFor = scale;
+                Native.SetWindowPos(Handle, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, 0x0014);   // keep its place in front/behind, don't activate
+                m.Result = IntPtr.Zero;
+                return;
+            }
+            base.WndProc(ref m);
         }
 
         void DoLayout()

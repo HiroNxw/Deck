@@ -60,12 +60,14 @@ namespace Deck
     class TrayPopup : Form
     {
         readonly List<TrayMenu.Row> rows;
+        readonly Look look;   // fonts and sizes for the screen the menu opens on
         int hover = -1;
         bool ownBorder = true, closing;
 
-        public TrayPopup(TrayMenu menu)
+        public TrayPopup(TrayMenu menu, Look look)
         {
             rows = menu.Rows;
+            this.look = look;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
@@ -75,22 +77,22 @@ namespace Deck
             KeyPreview = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
 
-            int width = Theme.Px(220), height = 2 * Pad;
+            int width = look.Px(220), height = 2 * Pad;
             foreach (TrayMenu.Row r in rows)
             {
                 height += HeightOf(r);
-                int w = Canvas.Measure(r.Text, r.HasDot ? Theme.BodyBold : Theme.Body).Width + Theme.Px(70);
-                if (r.Detail.Length > 0) w += Canvas.Measure(r.Detail, Theme.Soft).Width + Theme.Px(10);
+                int w = Canvas.Measure(r.Text, r.HasDot ? look.BodyBold : look.Body).Width + look.Px(70);
+                if (r.Detail.Length > 0) w += Canvas.Measure(r.Detail, look.Soft).Width + look.Px(10);
                 width = Math.Max(width, w);
             }
-            ClientSize = new Size(Math.Min(width, Theme.Px(360)), height);
+            ClientSize = new Size(Math.Min(width, look.Px(360)), height);
         }
 
-        static int Pad { get { return Theme.Px(6); } }
+        int Pad { get { return look.Px(6); } }
 
-        static int HeightOf(TrayMenu.Row r)
+        int HeightOf(TrayMenu.Row r)
         {
-            return Theme.Px(r.Kind == TrayMenu.Kind.Item ? 34 : r.Kind == TrayMenu.Kind.Label ? 28 : 11);
+            return look.Px(r.Kind == TrayMenu.Kind.Item ? 34 : r.Kind == TrayMenu.Kind.Label ? 28 : 11);
         }
 
         // Not in Alt+Tab.
@@ -195,34 +197,34 @@ namespace Deck
                 }
                 if (row.Kind == TrayMenu.Kind.Label)
                 {
-                    Size ls = Canvas.Measure(g, row.Text, Theme.Label);
-                    Canvas.DrawStr(g, row.Text, Theme.Label, Theme.TextDim, r.X + Theme.Px(10), r.Y + (r.Height - ls.Height) / 2 + Theme.Px(1));
+                    Size ls = Canvas.Measure(g, row.Text, look.Label);
+                    Canvas.DrawStr(g, row.Text, look.Label, Theme.TextDim, r.X + look.Px(10), r.Y + (r.Height - ls.Height) / 2 + look.Px(1));
                     continue;
                 }
 
-                if (i == hover) Theme.FillRound(g, Theme.Muted, new Rectangle(r.X, r.Y + 1, r.Width - 1, r.Height - 3), Theme.Px(6));
+                if (i == hover) Theme.FillRound(g, Theme.Muted, new Rectangle(r.X, r.Y + 1, r.Width - 1, r.Height - 3), look.Px(6));
                 Color fg = row.Enabled ? Theme.Text : Theme.TextDim;
-                int box = Theme.Px(16), x = r.X + Theme.Px(10);
+                int box = look.Px(16), x = r.X + look.Px(10);
                 if (row.HasDot)
                 {
-                    int d = Theme.Px(8);
+                    int d = look.Px(8);
                     using (SolidBrush b = new SolidBrush(row.Dot)) g.FillEllipse(b, x + (box - d) / 2, r.Y + (r.Height - d) / 2, d, d);
                 }
                 else
                 {
-                    Size gs = Canvas.Measure(g, row.Glyph, Theme.Icons);
-                    Canvas.DrawStr(g, row.Glyph, Theme.Icons, i == hover ? Theme.Text : Theme.TextDim, x + (box - gs.Width) / 2, r.Y + (r.Height - gs.Height) / 2);
+                    Size gs = Canvas.Measure(g, row.Glyph, look.Icons);
+                    Canvas.DrawStr(g, row.Glyph, look.Icons, i == hover ? Theme.Text : Theme.TextDim, x + (box - gs.Width) / 2, r.Y + (r.Height - gs.Height) / 2);
                 }
-                x += box + Theme.Px(12);
-                Font f = row.HasDot ? Theme.BodyBold : Theme.Body;
+                x += box + look.Px(12);
+                Font f = row.HasDot ? look.BodyBold : look.Body;
                 Size ts = Canvas.Measure(g, row.Text, f);
-                int right = r.Right - Theme.Px(10);
+                int right = r.Right - look.Px(10);
                 Canvas.DrawStr(g, row.Text, f, fg, new Rectangle(x, r.Y + (r.Height - ts.Height) / 2, Math.Min(ts.Width + 2, right - x), ts.Height));
-                x += ts.Width + Theme.Px(10);
-                if (row.Detail.Length > 0 && right - x > Theme.Px(20))
+                x += ts.Width + look.Px(10);
+                if (row.Detail.Length > 0 && right - x > look.Px(20))
                 {
-                    Size ds = Canvas.Measure(g, row.Detail, Theme.Soft);
-                    Canvas.DrawStr(g, row.Detail, Theme.Soft, Theme.TextDim, new Rectangle(x, r.Y + (r.Height - ds.Height) / 2, right - x, ds.Height));
+                    Size ds = Canvas.Measure(g, row.Detail, look.Soft);
+                    Canvas.DrawStr(g, row.Detail, look.Soft, Theme.TextDim, new Rectangle(x, r.Y + (r.Height - ds.Height) / 2, right - x, ds.Height));
                 }
             }
         }

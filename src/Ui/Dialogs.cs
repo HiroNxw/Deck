@@ -29,11 +29,32 @@ namespace Deck
             Native.StyleTitleBar(Handle, Theme.Dark, Theme.Bg, Theme.Text);
         }
 
+        Size wanted;
+
+        protected override void SetClientSizeCore(int x, int y)
+        {
+            wanted = new Size(x, y);
+            base.SetClientSizeCore(x, y);
+        }
+
+        // On a screen whose scaling differs from the main screen's, Windows gives the title bar
+        // and borders another thickness than was assumed when the size was set, which would eat
+        // into the content. Once the window exists the content area is put right.
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            if (wanted.IsEmpty || ClientSize == wanted) return;
+            Size = new Size(Width + wanted.Width - ClientSize.Width, Height + wanted.Height - ClientSize.Height);
+        }
+
         // Centred on the owner when it is visible, else on the screen.
         public DialogResult ShowOver(Form owner)
         {
             if (owner != null && owner.Visible) return ShowDialog(owner);
-            StartPosition = FormStartPosition.CenterScreen;
+            // On the main screen, whose scaling a dialog without the window is drawn at.
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(area.Left + (area.Width - Width) / 2, area.Top + (area.Height - Height) / 2);
             TopMost = true;
             return ShowDialog();
         }
@@ -60,7 +81,7 @@ namespace Deck
 
         public static void Info(Form owner, string title, string message)
         {
-            using (DialogForm f = Build(title, message, "Fermer", BtnKind.Outline, false)) f.ShowOver(owner);
+            using (DialogForm f = Build(title, message, L.T("Fermer"), BtnKind.Outline, false)) f.ShowOver(owner);
         }
 
         static DialogForm Build(string title, string message, string confirmText, BtnKind confirmKind, bool withCancel)
@@ -86,7 +107,7 @@ namespace Deck
                 CancelButton = ok;
                 if (withCancel)
                 {
-                    Btn cancel = new Btn("Annuler", BtnKind.Outline);
+                    Btn cancel = new Btn(L.T("Annuler"), BtnKind.Outline);
                     cancel.DialogResult = DialogResult.Cancel;
                     cancel.Width = Theme.Px(90);
                     cancel.Location = new Point(ok.Left - Theme.Px(8) - cancel.Width, y);

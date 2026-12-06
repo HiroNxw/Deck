@@ -1,11 +1,14 @@
 // Deck / Timers - reminders: "every hour", "36 minutes after I harvested". When one runs out
-// Deck shows a Windows notification and plays a sound.
+// Deck shows a notification and plays a sound, and can post to a Discord channel.
 //
 // A timer either starts again by itself (Repeat), or waits at "Ready" until it is restarted,
 // which is what a game timer needs: the next hour only starts once you have collected.
 //
 // The time a timer next runs out is saved, so restarting Deck or the PC does not reset it. One
 // that ran out while Deck was not running goes off once when Deck starts.
+//
+// Everything here is Deck's own: a clock, ordinary windows and shortcuts registered with
+// Windows. Nothing looks at, or sends anything to, a game.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -30,6 +33,14 @@ namespace Deck
         public static readonly string[] GrowMods = { "Ventilateur", "Pompe à eau", "Lampe UV" };   // Fan, Water Pump, UV Lamp
         public static readonly int[] GrowPercent = { 12, 14, 24 };
 
+        // The name of modification i (an index into GrowMods) in the interface language.
+        public static string GrowModName(int i)
+        {
+            if (i == 0) return L.T("Ventilateur");
+            if (i == 1) return L.T("Pompe à eau");
+            return L.T("Lampe UV");
+        }
+
         // Grow time for the modifications in mods (bit 0 = Fan, 1 = Water Pump, 2 = UV Lamp),
         // rounded up to a whole minute so the reminder never comes early.
         public static int GrowMinutes(int mods)
@@ -52,6 +63,7 @@ namespace Deck
         public int Mods;               // Grow only: the table modifications ticked (see RobRun.GrowMinutes)
         public int Minutes = 60;       // how long one round takes
         public bool Repeat = true;     // start again by itself, or wait at Ready
+        public string Hotkey = "";     // key combination that restarts it ("Ctrl+Alt+T"), or "" for none
         public bool On;
         public bool Ready;             // ran out and is waiting to be restarted (only when Repeat is off)
         public DateTime Next;          // when the running round ends
@@ -77,13 +89,21 @@ namespace Deck
     {
         public const int MaxMinutes = 7 * 24 * 60;
 
+        const string KeyPrefix = "timers:";   // what every timer shortcut's id starts with
+        static readonly string[] NoLabels = new string[0];
+        static readonly Action[] NoActions = new Action[0];
+
         DeckApp app;
         readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer();
         int savedCount;
+        TimerWidget widget;
+        bool asking;   // a message about a setting is on screen (see Refuse)
+        bool refused;  // a typed setting was just turned down (see TestDiscord)
 
         public readonly List<Reminder> Items = new List<Reminder>();
 
-        // Raised when a timer was added, changed, removed or ran out.
+        // Raised when a timer was added, changed, removed or ran out, or the floating countdown
+        // was switched on or off.
         public event Action Changed;
 
         public TimersModule()
@@ -93,26 +113,126 @@ namespace Deck
         }
 
         public string Id { get { return "timers"; } }
-        public string Title { get { return "Minuteurs"; } }
-        public string Glyph { get { return ""; } }
+        public string Title { get { return L.T("Minuteurs"); } }
+        public string Glyph { get { return "\uE823"; } }
 
         public void Start(DeckApp app)
         {
             this.app = app;
             Load();
+            RegisterHotkeys();
+            app.ThemeChanged += RecolourWidget;
             clock.Start();
+            UpdateWidget();
         }
 
-        public void Stop() { clock.Stop(); }
+        public void Stop()
+        {
+            clock.Stop();
+            app.ThemeChanged -= RecolourWidget;
+            app.Hotkeys.ClearAll(KeyPrefix);
+            if (widget != null)
+            {
+                widget.Close();
+                widget.Dispose();
+                widget = null;
+            }
+        }
 
         public Control CreatePage() { return new TimersPage(this, app); }
 
+        // ---------- settings ("timers." keys) ----------
+
         public bool PlaySound { get { return app.Cfg.GetBool("timers.Sound", true); } set { app.Cfg.Set("timers.Sound", value); } }
+
+        // Deck's own notification card with buttons, or the Windows tray notification.
+        public bool UseToast { get { return app.Cfg.GetBool("timers.Toast", true); } set { app.Cfg.Set("timers.Toast", value); } }
+
+        // What the "+N min" button on the card adds.
+        public int SnoozeMinutes { get { return app.Cfg.GetInt("timers.Snooze", 5, 1, 120); } set { app.Cfg.Set("timers.Snooze", value); } }
+
+        // The Discord webhook reminders are also posted to ("" = none), and the Discord user to mention.
+        public string Webhook { get { return app.Cfg.Get("timers.Webhook", ""); } set { app.Cfg.Set("timers.Webhook", value); } }
+        public string DiscordId { get { return app.Cfg.Get("timers.DiscordId", ""); } set { app.Cfg.Set("timers.DiscordId", value); } }
+
+        // The floating countdown. It only shows while a timer is on.
+        public bool WidgetOn
+        {
+            get { return app.Cfg.GetBool("timers.Widget", false); }
+            set
+            {
+                app.Cfg.Set("timers.Widget", value);
+                UpdateWidget();
+                if (Changed != null) Changed();
+            }
+        }
 
         public void AddSettings(SettingsBuilder settings)
         {
             settings.Section(Title);
-            settings.Toggle("Jouer un son quand un minuteur arrive à zéro", PlaySound, delegate(bool on) { PlaySound = on; });
+            settings.Toggle(L.T("Jouer un son quand un minuteur arrive à zéro"), PlaySound, delegate(bool on) { PlaySound = on; });
+            settings.Toggle(L.T("Notification Deck avec boutons (sinon celle de Windows)"), UseToast, delegate(bool on) { UseToast = on; });
+            settings.Number(L.T("Bouton « plus tard » : report de (minutes)"), SnoozeMinutes, 1, 120, delegate(int minutes) { SnoozeMinutes = minutes; });
+            settings.Toggle(L.T("Compte à rebours flottant, toujours visible"), WidgetOn, delegate(bool on) { WidgetOn = on; });
+            settings.Note(L.T("Visible quand un minuteur tourne. Glisser : déplacer. Double-clic : relancer. Clic droit : masquer."));
+            settings.Text(L.T("Webhook Discord (vide = désactivé)"), Webhook, Theme.Px(260), delegate(string typed)
+            {
+                string url = typed.Trim();
+                if (url.Length == 0) { Webhook = ""; return ""; }
+                string problem = Pusher.Check(url);
+                if (problem != null) return Refuse(L.T("Webhook Discord"), problem, Webhook);
+                Webhook = url;
+                return url;
+            });
+            settings.Text(L.T("Ton identifiant Discord, pour être mentionné"), DiscordId, Theme.Px(190), delegate(string typed)
+            {
+                string id = typed.Trim();
+                if (id.Length == 0) { DiscordId = ""; return ""; }
+                if (!Pusher.IsUserId(id)) return Refuse(L.T("Identifiant Discord"), L.T("Un identifiant Discord est un long nombre. Dans Discord : Paramètres > Avancés > Mode développeur, puis clic droit sur ton nom > Copier l'identifiant."), DiscordId);
+                DiscordId = id;
+                return id;
+            });
+            settings.Button(L.T("Envoyer un message de test sur Discord"), L.T("Tester"), TestDiscord);
+        }
+
+        // Says why a typed setting was not accepted and returns the value to put back. The text
+        // box loses the focus to the message, which asks for the same check again: that second
+        // call only puts the old value back.
+        string Refuse(string title, string problem, string keep)
+        {
+            refused = true;
+            if (asking) return keep;
+            asking = true;
+            try { Dialogs.Info(app.Window, title, problem); }
+            finally { asking = false; }
+            return keep;
+        }
+
+        void TestDiscord()
+        {
+            // A text box applies what was typed when it loses the focus; the button doesn't take
+            // it, so the focus is moved off the box first.
+            refused = false;
+            try { app.Window.ActiveControl = null; } catch { }
+            if (refused) return;   // what was typed was just turned down: nothing to test yet
+            string url = Webhook;
+            if (url.Length == 0)
+            {
+                Dialogs.Info(app.Window, L.T("Test Discord"), L.T("Renseigne d'abord l'adresse du webhook."));
+                return;
+            }
+            Pusher.Send(url, DiscordId, L.T("Test de Deck"), L.T("Si tu lis ceci, les rappels arriveront ici."), delegate(string problem)
+            {
+                // Called on a background thread.
+                try
+                {
+                    app.Window.BeginInvoke((MethodInvoker)delegate
+                    {
+                        Dialogs.Info(app.Window, L.T("Test Discord"), problem == null ? L.T("Message envoyé. Regarde le salon Discord.") : L.T("L'envoi a échoué : ") + problem);
+                    });
+                }
+                catch { }
+            });
         }
 
         // The timers that are running or ready. Clicking one starts it over.
@@ -126,38 +246,49 @@ namespace Deck
                 if (!any) menu.Label(Title);
                 any = true;
                 Reminder timer = r;
-                menu.DotItem(r.Ready ? Theme.Yellow : Theme.Green, r.Name, (r.Ready ? "prêt" : "reste " + r.Left(now)) + ", clic pour relancer", true, delegate { Restart(timer); });
+                string detail = r.Ready ? L.T("prêt, clic pour relancer") : L.T("reste ") + r.Left(now) + L.T(", clic pour relancer");
+                menu.DotItem(r.Ready ? Theme.Yellow : Theme.Green, r.Name, detail, true, delegate { Restart(timer); });
             }
+            if (any) menu.Item("\uE718", WidgetOn ? L.T("Masquer le compte à rebours flottant") : L.T("Afficher le compte à rebours flottant"), delegate { WidgetOn = !WidgetOn; });
         }
 
         // ---------- changing timers ----------
 
         // Adds a timer and starts it.
-        public Reminder Add(string name, int minutes, string kind, int mods, bool repeat)
+        public Reminder Add(string name, int minutes, string kind, int mods, bool repeat) { return Add(name, minutes, kind, mods, repeat, ""); }
+
+        public Reminder Add(string name, int minutes, string kind, int mods, bool repeat, string hotkey)
         {
             Reminder r = new Reminder();
-            r.Name = name; r.Minutes = minutes; r.Kind = kind; r.Mods = mods; r.Repeat = repeat;
+            r.Name = name; r.Minutes = minutes; r.Kind = kind; r.Mods = mods; r.Repeat = repeat; r.Hotkey = hotkey ?? "";
             Items.Add(r);
-            Restart(r);
+            r.On = true;
+            r.Ready = false;
+            r.Next = DateTime.Now.AddMinutes(r.Minutes);
+            Commit(true);
             return r;
         }
 
         // A different length starts the round over.
-        public void Update(Reminder r, string name, int minutes, int mods, bool repeat)
+        public void Update(Reminder r, string name, int minutes, int mods, bool repeat, string hotkey)
         {
-            r.Name = name; r.Mods = mods; r.Repeat = repeat;
+            r.Name = name; r.Mods = mods; r.Repeat = repeat; r.Hotkey = hotkey ?? "";
             if (minutes != r.Minutes)
             {
                 r.Minutes = minutes;
-                if (r.On) { Restart(r); return; }
+                if (r.On)
+                {
+                    r.Ready = false;
+                    r.Next = DateTime.Now.AddMinutes(r.Minutes);
+                }
             }
-            Commit();
+            Commit(true);
         }
 
         public void Remove(Reminder r)
         {
             Items.Remove(r);
-            Commit();
+            Commit(true);
         }
 
         public void SetOn(Reminder r, bool on)
@@ -165,7 +296,7 @@ namespace Deck
             if (on) { Restart(r); return; }
             r.On = false;
             r.Ready = false;
-            Commit();
+            Commit(false);
         }
 
         // Starts a full round from now (and switches the timer on).
@@ -174,13 +305,76 @@ namespace Deck
             r.On = true;
             r.Ready = false;
             r.Next = DateTime.Now.AddMinutes(r.Minutes);
-            Commit();
+            Commit(false);
         }
 
-        void Commit()
+        // "Later": the timer comes back in a few minutes instead of waiting at Ready.
+        public void Snooze(Reminder r, int minutes)
+        {
+            r.On = true;
+            r.Ready = false;
+            r.Next = DateTime.Now.AddMinutes(Math.Max(1, minutes));
+            Commit(false);
+        }
+
+        // keys: the list or a shortcut changed, so the shortcuts are registered again.
+        void Commit(bool keys)
         {
             Save();
+            if (keys) RegisterHotkeys();
+            UpdateWidget();
             if (Changed != null) Changed();
+        }
+
+        // ---------- shortcuts ----------
+
+        // The id a timer's shortcut is registered under: its place in the list.
+        public static string HotkeyId(int index) { return KeyPrefix + index; }
+
+        void RegisterHotkeys()
+        {
+            app.Hotkeys.ClearAll(KeyPrefix);
+            for (int i = 0; i < Items.Count; i++)
+            {
+                Reminder timer = Items[i];
+                if (timer.Hotkey.Length == 0) continue;
+                // Refused when another program took the combination since it was chosen.
+                if (!app.Hotkeys.Set(HotkeyId(i), timer.Hotkey, delegate { RestartByKey(timer); })) Log.Note("timers: the shortcut " + timer.Hotkey + " is in use by another program");
+            }
+        }
+
+        // The shortcut was pressed, probably with another window in front: restart and say so.
+        void RestartByKey(Reminder timer)
+        {
+            if (!Items.Contains(timer)) return;
+            Restart(timer);
+            if (UseToast) app.ShowToast(timer.Name, L.T("Relancé : ") + timer.Length() + ".", 3, NoLabels, NoActions, null);
+        }
+
+        // ---------- floating countdown ----------
+
+        void UpdateWidget()
+        {
+            if (app == null) return;
+            bool any = false;
+            foreach (Reminder r in Items) if (r.On) any = true;
+            if (!WidgetOn || !any)
+            {
+                if (widget != null) widget.Hide();
+                return;
+            }
+            if (widget == null || widget.IsDisposed)
+            {
+                widget = new TimerWidget(this, app, null);
+                widget.Place();
+            }
+            widget.Fit();
+            if (!widget.Visible) widget.Show();
+        }
+
+        void RecolourWidget()
+        {
+            if (widget != null && !widget.IsDisposed) widget.Recolour();
         }
 
         // ---------- running ----------
@@ -193,21 +387,38 @@ namespace Deck
             {
                 if (!r.On || r.Ready || now < r.Next) continue;
                 Reminder timer = r;
+                string push;
                 if (r.Repeat)
                 {
                     r.Next = now.AddMinutes(r.Minutes);   // counted from now, so a long sleep doesn't cause a burst
-                    app.Notify(r.Name, "C'est l'heure. Prochain rappel à " + r.Next.ToString("HH:mm") + ".", false, delegate { app.ShowWindow(Id); });
+                    string text = L.T("C'est l'heure. Prochain rappel à ") + r.Next.ToString("HH:mm") + ".";
+                    Action open = delegate { app.ShowWindow(Id); };
+                    if (UseToast) app.ShowToast(r.Name, text, 12, NoLabels, NoActions, open);
+                    else app.Notify(r.Name, text, false, open);
+                    push = L.T("C'est l'heure.");
                 }
                 else
                 {
                     r.Ready = true;
-                    app.Notify(r.Name, "Prêt. Clique ici une fois que c'est fait pour relancer (" + r.Length() + ").", false, delegate { Restart(timer); });
+                    if (UseToast)
+                    {
+                        int later = SnoozeMinutes;
+                        // The timer may have been removed by the time a button is pressed.
+                        app.ShowToast(r.Name, L.T("Prêt. Relance-le une fois que c'est fait (") + r.Length() + ").", 30,
+                            new string[] { L.T("Relancer"), "+" + later + " min" },
+                            new Action[] { delegate { if (Items.Contains(timer)) Restart(timer); }, delegate { if (Items.Contains(timer)) Snooze(timer, later); } },
+                            delegate { app.ShowWindow(Id); });
+                    }
+                    else app.Notify(r.Name, L.T("Prêt. Clique ici une fois que c'est fait pour relancer (") + r.Length() + ").", false, delegate { Restart(timer); });
+                    push = L.T("Prêt.");
                 }
+                string url = Webhook;
+                if (url.Length > 0) Pusher.Send(url, DiscordId, r.Name, push, null);
                 fired = true;
             }
             if (!fired) return;
             if (PlaySound) Chime();
-            Commit();
+            Commit(false);
         }
 
         // Windows' own calendar chime. Played by Deck itself, because Windows mutes notifications
@@ -227,7 +438,8 @@ namespace Deck
         }
 
         // ---------- storage ----------
-        // "timers.Count", and per timer "timers.<n>" = minutes|on|next|kind|mods|repeat|ready|name
+        // "timers.Count", per timer "timers.<n>" = minutes|on|next|kind|mods|repeat|ready|name,
+        // and "timers.Key.<n>" = its shortcut when it has one.
 
         void Load()
         {
@@ -248,6 +460,9 @@ namespace Deck
                 r.Repeat = p[5] == "1";
                 r.Ready = p[6] == "1";
                 r.Name = p[7];
+                string key = app.Cfg.Get("timers.Key." + i, "");
+                uint keyMods, keyCode;
+                r.Hotkey = Hotkeys.Parse(key, out keyMods, out keyCode) ? key : "";
                 Items.Add(r);
             }
         }
@@ -261,8 +476,13 @@ namespace Deck
                 app.Cfg.Set("timers." + i, string.Join("|", new string[] {
                     r.Minutes.ToString(inv), r.On ? "1" : "0", r.Next.Ticks.ToString(inv), r.Kind, r.Mods.ToString(inv),
                     r.Repeat ? "1" : "0", r.Ready ? "1" : "0", r.Name }));
+                if (r.Hotkey.Length > 0) app.Cfg.Set("timers.Key." + i, r.Hotkey); else app.Cfg.Remove("timers.Key." + i);
             }
-            for (int i = Items.Count; i < savedCount; i++) app.Cfg.Remove("timers." + i);
+            for (int i = Items.Count; i < savedCount; i++)
+            {
+                app.Cfg.Remove("timers." + i);
+                app.Cfg.Remove("timers.Key." + i);
+            }
             savedCount = Items.Count;
             app.Cfg.Set("timers.Count", savedCount);
         }

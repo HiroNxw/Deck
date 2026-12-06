@@ -34,17 +34,21 @@ namespace Deck
         // everything falls back to Segoe UI.
         public static void Init()
         {
-            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) Scale = g.DpiX / 96f;
             LoadGeist();
-            Label = Make("Geist", "Segoe UI", 9f);
-            Value = Make("Geist SemiBold", "Segoe UI Semibold", 19f);
-            Unit = Make("Geist", "Segoe UI", 9.5f);
-            Sub = Make("Geist", "Segoe UI", 8.5f);
-            Title = Make("Geist SemiBold", "Segoe UI Semibold", 13.5f);
-            Body = Make("Geist Medium", "Segoe UI", 9.75f);   // normal text: medium weight stays readable on low-resolution screens
-            Soft = Make("Geist", "Segoe UI", 9.75f);          // secondary text next to it (usernames, hints)
-            BodyBold = Make("Geist SemiBold", "Segoe UI Semibold", 9.75f);
-            Icons = new Font("Segoe MDL2 Assets", 10.5f);
+            float scale;
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
+            SetScale(scale);
+        }
+
+        // The size everything in the main window and its dialogs is drawn at: 1 at 100% screen
+        // scaling. Controls take their sizes when they are built, so after a change the window
+        // content has to be built again (DeckApp.Rescale).
+        public static void SetScale(float scale)
+        {
+            Look look = Look.For(scale);
+            Scale = look.Scale;
+            Label = look.Label; Value = look.Value; Unit = look.Unit; Sub = look.Sub; Title = look.Title;
+            Body = look.Body; Soft = look.Soft; BodyBold = look.BodyBold; Icons = look.Icons;
         }
 
         // Registers the fonts for this process only: once for GDI+ (to create Font objects and
@@ -75,16 +79,19 @@ namespace Deck
             catch (Exception ex) { Log.Error("fonts", ex); }
         }
 
-        static Font Make(string family, string fallback, float size)
+        // A font in points at 100% scaling, made in pixels so it comes out the same whatever
+        // screen Windows thinks it is drawing for.
+        internal static Font Make(string family, string fallback, float points, float scale)
         {
+            float pixels = points * 96f / 72f * scale;
             if (geist != null)
             {
                 foreach (FontFamily f in geist.Families)
                 {
-                    if (f.Name == family) return new Font(f, size);
+                    if (f.Name == family) return new Font(f, pixels, FontStyle.Regular, GraphicsUnit.Pixel);
                 }
             }
-            return new Font(fallback, size);
+            return new Font(fallback, pixels, FontStyle.Regular, GraphicsUnit.Pixel);
         }
 
         // appearance: "system", "light" or "dark". accent: one of Accents.
@@ -173,5 +180,51 @@ namespace Deck
             FillRound(g, Bg, r, Px(8));
             StrokeRound(g, Border, r, Px(8));
         }
+    }
+
+    // The fonts and sizes for one screen scaling. The main window uses the one in Theme; small
+    // windows that can sit on another screen (tray menu, toasts, the floating countdown) take
+    // the one of the screen they are on.
+    class Look
+    {
+        public readonly float Scale;
+        public readonly Font Label, Value, Unit, Sub, Title, Body, BodyBold, Soft, Icons;
+
+        static readonly System.Collections.Generic.Dictionary<int, Look> made = new System.Collections.Generic.Dictionary<int, Look>();
+
+        public static Look For(float scale)
+        {
+            int dpi = Math.Max(72, Math.Min(480, (int)Math.Round(scale * 96)));
+            Look look;
+            if (!made.TryGetValue(dpi, out look))
+            {
+                look = new Look(dpi / 96f);
+                made[dpi] = look;
+            }
+            return look;
+        }
+
+        // The look for the screen at a point.
+        public static Look At(Point p)
+        {
+            float scale = Native.ScaleAt(p);
+            return For(scale > 0 ? scale : Theme.Scale);
+        }
+
+        Look(float scale)
+        {
+            Scale = scale;
+            Label = Theme.Make("Geist", "Segoe UI", 9f, scale);
+            Value = Theme.Make("Geist SemiBold", "Segoe UI Semibold", 19f, scale);
+            Unit = Theme.Make("Geist", "Segoe UI", 9.5f, scale);
+            Sub = Theme.Make("Geist", "Segoe UI", 8.5f, scale);
+            Title = Theme.Make("Geist SemiBold", "Segoe UI Semibold", 13.5f, scale);
+            Body = Theme.Make("Geist Medium", "Segoe UI", 9.75f, scale);   // normal text: medium weight stays readable on low-resolution screens
+            Soft = Theme.Make("Geist", "Segoe UI", 9.75f, scale);          // secondary text next to it (usernames, hints)
+            BodyBold = Theme.Make("Geist SemiBold", "Segoe UI Semibold", 9.75f, scale);
+            Icons = new Font("Segoe MDL2 Assets", 10.5f * 96f / 72f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        }
+
+        public int Px(int v) { return (int)Math.Round(v * Scale); }
     }
 }

@@ -12,7 +12,7 @@ namespace Deck
 {
     static class Info
     {
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
 
         // The GitHub repository whose releases the app installs updates from.
         public const string Repo = "HiroNxw/Deck";

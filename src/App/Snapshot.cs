@@ -12,8 +12,23 @@ namespace Deck
 {
     static class Snapshot
     {
-        public static void Schedule(DeckApp app, string folder)
+        public static void Schedule(DeckApp app, string folder, bool screenTest)
         {
+            if (screenTest)
+            {
+                Timer start = new Timer();
+                start.Interval = 500;
+                start.Tick += delegate
+                {
+                    start.Stop();
+                    try { ScreenTest(app, folder); } catch (Exception ex) { Log.Error("screen test", ex); }
+                    app.Exit();
+                };
+                start.Start();
+                return;
+            }
+            // A stand-in game server, so the network page is pictured with its game tile and line.
+            app.Cfg.Set("network.GameTarget", "1.1.1.1");
             app.Window.StartPosition = FormStartPosition.Manual;
             app.Window.Location = new Point(-30000, -30000);   // off screen: nothing flashes up
             app.Window.ShowInTaskbar = false;
@@ -35,6 +50,26 @@ namespace Deck
             // What the Riot module can see of the Riot Client on this PC right now.
             File.WriteAllText(Path.Combine(folder, "riot-check.txt"), SignIn.Describe());
 
+            // The screens and their scaling, and the size the window ended up with.
+            System.Text.StringBuilder screens = new System.Text.StringBuilder();
+            foreach (Screen s in Screen.AllScreens)
+            {
+                screens.AppendLine(s.DeviceName + (s.Primary ? " (main)" : "") + ": " + s.Bounds.Width + "x" + s.Bounds.Height + " at " + s.Bounds.X + "," + s.Bounds.Y
+                    + ", scaling " + Math.Round(Native.ScaleAt(new Point(s.Bounds.X + s.Bounds.Width / 2, s.Bounds.Y + s.Bounds.Height / 2)) * 100) + "%");
+            }
+            screens.AppendLine("drawn at " + Math.Round(Theme.Scale * 100) + "%, window " + app.Window.Width + "x" + app.Window.Height + ", minimum " + app.Window.MinimumSize.Width + "x" + app.Window.MinimumSize.Height + ", at " + app.Window.Left + "," + app.Window.Top);
+            File.WriteAllText(Path.Combine(folder, "screen-check.txt"), screens.ToString());
+
+            // Each module's own check of the parts that only run on a real PC.
+            Check(folder, "audio-check.txt", AudioModule.SelfCheck);
+            Check(folder, "stats-check.txt", StatsModule.SelfCheck);
+            Check(folder, "launcher-check.txt", LauncherModule.SelfCheck);
+            Check(folder, "session-check.txt", SavedSessions.SelfCheck);
+            Check(folder, "network-check.txt", NetworkModule.SelfCheck);
+            LauncherModule launcher = app.Module<LauncherModule>();
+            launcher.Add("Bloc-notes", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe"), "");
+            launcher.Add("Steam", "steam://open/main", "");
+
             TimersModule timers = app.Module<TimersModule>();
             CheckTimers(timers, folder);
             timers.Add("Minuteur taxe", RobRun.TaxMinutes, Reminder.Tax, 0, false);
@@ -44,8 +79,16 @@ namespace Deck
             riot.Store.Save("Main", "sample-main", "not-a-real-password");
             riot.Store.Save("Smurf", "sample-smurf", "not-a-real-password");
             riot.LastAccount = "Main";
+            // Notes, a shortcut and a made-up saved session, so the list shows everything it can.
+            riot.AccountSaved(null, "Main", "Diamant, EUW", "Ctrl+Alt+D1");
+            riot.AccountSaved(null, "Smurf", "Argent", "");
+            string madeUpSession = riot.SessionFile("Smurf");
+            Directory.CreateDirectory(Path.GetDirectoryName(madeUpSession));
+            File.WriteAllBytes(madeUpSession, new byte[1]);
             try
             {
+                // The code lock, on throwaway accounts of the snapshot's own store.
+                Check(folder, "lock-check.txt", riot.LockSelfCheck);
                 string[][] looks = { new string[] { "dark", "blue" }, new string[] { "light", "blue" } };
                 foreach (string[] look in looks)
                 {
@@ -59,8 +102,10 @@ namespace Deck
                         popup.Update();
                         Capture(popup, Path.Combine(folder, look[0] + "-tray-menu.png"));
                     }
+                    using (Toast toast = Toast.Preview("Minuteur taxe", L.T("Prêt. Relance-le une fois que c'est fait (") + "1 h).", new string[] { L.T("Relancer"), "+5 min" })) Picture(toast, Path.Combine(folder, look[0] + "-toast.png"));
                     using (InstallDialog dialog = new InstallDialog()) Picture(dialog, Path.Combine(folder, look[0] + "-install-dialog.png"));
                     using (UninstallDialog dialog = new UninstallDialog()) Picture(dialog, Path.Combine(folder, look[0] + "-uninstall-dialog.png"));
+                    using (TimerWidget countdown = new TimerWidget(timers, app, Look.For(Theme.Scale))) Picture(countdown, Path.Combine(folder, look[0] + "-timer-widget.png"));
                     using (TimerDialog dialog = new TimerDialog(timers.Items[1], Reminder.Grow))
                     {
                         dialog.StartPosition = FormStartPosition.Manual;
@@ -69,23 +114,76 @@ namespace Deck
                         dialog.Update();
                         Capture(dialog, Path.Combine(folder, look[0] + "-timer-dialog.png"));
                     }
-                    Account sample = new Account();
-                    sample.Nickname = "Main"; sample.Username = "sample-main";
-                    using (AccountDialog dialog = new AccountDialog(riot.Store, sample))
+                    foreach (Account sample in riot.Accounts())
                     {
-                        dialog.StartPosition = FormStartPosition.Manual;
-                        dialog.Location = new Point(-30000, -30000);
-                        dialog.Show();
-                        dialog.Update();
-                        Capture(dialog, Path.Combine(folder, look[0] + "-account-dialog.png"));
+                        using (AccountDialog dialog = new AccountDialog(riot, sample))
+                            Picture(dialog, Path.Combine(folder, look[0] + (sample.HasSession ? "-account-session-dialog.png" : "-account-dialog.png")));
                     }
+                    using (SetCodeDialog dialog = new SetCodeDialog()) Picture(dialog, Path.Combine(folder, look[0] + "-lock-set-dialog.png"));
+                    using (UnlockDialog dialog = new UnlockDialog(riot.Vault)) Picture(dialog, Path.Combine(folder, look[0] + "-lock-unlock-dialog.png"));
                 }
             }
             finally
             {
                 riot.Store.Delete("Main");
                 riot.Store.Delete("Smurf");
+                try { File.Delete(madeUpSession); } catch { }
             }
+        }
+
+        // Shows the real window on each screen in turn (about a second each), the way a user
+        // would open it or drag it there, and saves what is actually on screen plus the sizes.
+        // This is the only check that needs the window to be visible.
+        static void ScreenTest(DeckApp app, string folder)
+        {
+            System.Text.StringBuilder report = new System.Text.StringBuilder();
+            MainWindow w = app.Window;
+            w.TopMost = true;
+            int step = 0;
+            Action<string> record = delegate(string what)
+            {
+                Wait(700);
+                step++;
+                report.AppendLine(step + ". " + what + ": content at " + Math.Round(Theme.Scale * 100) + "%, window says " + Math.Round(Native.ScaleOf(w.Handle) * 100)
+                    + "%, " + w.Width + "x" + w.Height + " at " + w.Left + "," + w.Top + " on " + Screen.FromHandle(w.Handle).DeviceName);
+                using (Bitmap b = new Bitmap(w.Width, w.Height))
+                {
+                    using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(w.Left, w.Top, 0, 0, b.Size);
+                    b.Save(Path.Combine(folder, "screen-" + step + ".png"), ImageFormat.Png);
+                }
+            };
+            app.ShowWindow(MainWindow.SettingsId);
+            record("opened where Windows put it");
+            foreach (Screen s in Screen.AllScreens)
+            {
+                Rectangle a = s.WorkingArea;
+                w.Location = new Point(a.Left + Math.Max(0, (a.Width - w.Width) / 2), a.Top + Math.Max(0, (a.Height - w.Height) / 2));
+                record("moved to " + s.DeviceName + (s.Primary ? " (main)" : ""));
+                w.Hide();
+                app.WindowHidden();
+                Wait(200);
+                report.AppendLine("   hidden: content at " + Math.Round(Theme.Scale * 100) + "%");
+                app.ShowWindow(null);
+                record("hidden and shown again on " + s.DeviceName);
+            }
+            File.WriteAllText(Path.Combine(folder, "screen-test.txt"), report.ToString());
+        }
+
+        static void Wait(int ms)
+        {
+            DateTime until = DateTime.Now.AddMilliseconds(ms);
+            while (DateTime.Now < until)
+            {
+                Application.DoEvents();
+                System.Threading.Thread.Sleep(20);
+            }
+        }
+
+        static void Check(string folder, string name, Func<string> check)
+        {
+            string text;
+            try { text = check(); } catch (Exception ex) { text = "FAILED: " + ex; }
+            File.WriteAllText(Path.Combine(folder, name), text);
         }
 
         // Lets two timers run out and writes down what each did: one that waits at Ready and one
@@ -117,6 +215,13 @@ namespace Deck
             app.Window.Update();
             Application.DoEvents();
             Capture(app.Window, Path.Combine(folder, look + "-" + id + ".png"));
+            // A page longer than the window: one more picture per screenful.
+            for (int n = 1; n < 12 && app.Window.ScrollPage(n); n++)
+            {
+                app.Window.Update();
+                Application.DoEvents();
+                Capture(app.Window, Path.Combine(folder, look + "-" + id + "-" + (n + 1) + ".png"));
+            }
         }
 
         // Shows a dialog off screen and saves a picture of it.

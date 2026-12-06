@@ -1,6 +1,8 @@
-// Deck / Network - the lag monitor: pings the router and the internet every second, logs the
-// results, shows the current ping in the tray icon and lag spikes on its page.
+// Deck / Network - the lag monitor: pings the router and the internet every second (and a game
+// server when one is set), logs the results, shows the current ping in the tray icon and lag
+// spikes on its page, with where they came from.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -21,7 +23,7 @@ namespace Deck
         DateTime lastNotice = DateTime.MinValue;
 
         public string Id { get { return "network"; } }
-        public string Title { get { return "Réseau"; } }
+        public string Title { get { return L.T("Réseau"); } }
         public string Glyph { get { return ""; } }
 
         public void Start(DeckApp app)
@@ -59,32 +61,95 @@ namespace Deck
         public void AddSettings(SettingsBuilder settings)
         {
             settings.Section(Title);
-            settings.Toggle("Afficher le ping dans la zone de notification (au lieu de l'icône Deck)", Cfg.TrayNumber, delegate(bool on) { Cfg.TrayNumber = on; RedrawTray(); });
-            settings.Toggle("Me prévenir quand un pic de lag commence", Cfg.NotifySpikes, delegate(bool on) { Cfg.NotifySpikes = on; });
-            settings.Text("Serveur Internet à pinger", Cfg.Target, Theme.Px(150), delegate(string typed)
+            settings.Toggle(L.T("Afficher le ping dans la zone de notification (au lieu de l'icône Deck)"), Cfg.TrayNumber, delegate(bool on) { Cfg.TrayNumber = on; RedrawTray(); });
+            settings.Toggle(L.T("Me prévenir quand un pic de lag commence"), Cfg.NotifySpikes, delegate(bool on) { Cfg.NotifySpikes = on; });
+            settings.Text(L.T("Serveur Internet à pinger"), Cfg.Target, Theme.Px(150), delegate(string typed)
             {
                 string target = typed.Trim();
                 if (target.Length == 0) target = "1.1.1.1";
                 Cfg.Target = target;
                 return target;
             });
-            settings.Number("Pic de lag au-dessus de (ms)", Cfg.SpikeMs, 20, 2000, delegate(int ms) { Cfg.SpikeMs = ms; Engine.Data.Rebuild(ms); RedrawTray(); });
-            settings.Number("Avertissement au-dessus de (ms)", Cfg.WarnMs, 5, 1000, delegate(int ms) { Cfg.WarnMs = ms; RedrawTray(); });
-            settings.Number("Conserver les journaux (jours)", Cfg.KeepDays, 1, 365, delegate(int days) { Cfg.KeepDays = days; });
-            settings.Button("Journaux (un fichier CSV par jour)", "Ouvrir le dossier", OpenLogFolder);
+            // The game server is pinged like the two others, from the next second on. Its address
+            // is whatever the game's publisher gives for a ping test; Deck never asks the game.
+            settings.Text(L.T("Serveur de jeu à pinger (vide = aucun)"), Cfg.GameTarget, Theme.Px(150), delegate(string typed)
+            {
+                string target = typed.Trim();
+                if (target.Length > 100 || target.IndexOf(' ') >= 0) target = Cfg.GameTarget;   // not an address: keep the old one
+                Cfg.GameTarget = target;
+                return target;
+            });
+            settings.Note(L.T("League of Legends : EUW 104.160.141.3  ·  EUNE 104.160.142.3  ·  NA 104.160.131.3"));
+            settings.Number(L.T("Pic de lag au-dessus de (ms)"), Cfg.SpikeMs, 20, 2000, delegate(int ms) { Cfg.SpikeMs = ms; Engine.Data.Rebuild(ms); RedrawTray(); });
+            settings.Number(L.T("Avertissement au-dessus de (ms)"), Cfg.WarnMs, 5, 1000, delegate(int ms) { Cfg.WarnMs = ms; RedrawTray(); });
+            settings.Number(L.T("Conserver les journaux (jours)"), Cfg.KeepDays, 1, 365, delegate(int days) { Cfg.KeepDays = days; });
+            settings.Button(L.T("Journaux (un fichier CSV par jour)"), L.T("Ouvrir le dossier"), OpenLogFolder);
         }
 
         public void AddTrayItems(TrayMenu menu)
         {
             menu.Label(Title);
-            menu.Item("\uE8B7", "Ouvrir le dossier des journaux", OpenLogFolder);
+            menu.Item("\uE8B7", L.T("Ouvrir le dossier des journaux"), OpenLogFolder);
         }
 
         void OnSpike(SpikeEvent ev)
         {
             if (!Cfg.NotifySpikes || (DateTime.Now - lastNotice).TotalSeconds < 60) return;
             lastNotice = DateTime.Now;
-            app.Notify("Pic de lag", "Internet " + PingLook.Ms(Engine.LastI) + "  ·  Routeur " + PingLook.Ms(Engine.LastR), true, delegate { app.ShowWindow(Id); });
+            string text = "Internet " + PingLook.Ms(Engine.LastI) + L.T("  ·  Routeur ") + PingLook.Ms(Engine.LastR);
+            if (Engine.LastG != -2) text += L.T("  ·  Jeu ") + PingLook.Ms(Engine.LastG);
+            app.Notify(L.T("Pic de lag"), text, true, delegate { app.ShowWindow(Id); });
+        }
+
+        // Self check of the parts that don't need a network: reading old and new log lines, how
+        // a spike is attributed, and the summary sentence. Returns "ok"/"FAILED" lines.
+        public static string SelfCheck()
+        {
+            System.Text.StringBuilder report = new System.Text.StringBuilder();
+            TimeSpan t; int r, i, g;
+
+            bool six = Store.ParseLine("12:34:56,Ethernet,,1000Mbps,3,25", out t, out r, out i, out g) && t == new TimeSpan(12, 34, 56) && r == 3 && i == 25 && g == -2;
+            report.AppendLine((six ? "ok" : "FAILED") + ": a 6-column line (before the game ping) is read, game = not measured");
+            bool seven = Store.ParseLine("12:34:56,Wi-Fi,Home,866Mbps,31,2,24", out t, out r, out i, out g) && r == 2 && i == 24 && g == 31;
+            report.AppendLine((seven ? "ok" : "FAILED") + ": a 7-column line is read with its game ping");
+            bool off = Store.ParseLine("00:00:01,Wi-Fi,Home,866Mbps,-2,-1,-1", out t, out r, out i, out g) && r == -1 && i == -1 && g == -2;
+            report.AppendLine((off ? "ok" : "FAILED") + ": a 7-column line without a game server, with both pings lost");
+            bool headers = !Store.ParseLine("time,iface,ssid,link,router_ms,internet_ms", out t, out r, out i, out g)
+                && !Store.ParseLine("time,iface,ssid,link,game_ms,router_ms,internet_ms", out t, out r, out i, out g)
+                && !Store.ParseLine("", out t, out r, out i, out g) && !Store.ParseLine("12:34:56,x,y", out t, out r, out i, out g);
+            report.AppendLine((headers ? "ok" : "FAILED") + ": both header lines and broken lines are skipped");
+
+            // Two spikes fed through the store: one with a slow router, one with a slow game server.
+            Store store = new Store();
+            long second = TimeSpan.TicksPerSecond, start = new DateTime(2026, 1, 1).Ticks;
+            store.Add(start, 2, 20, -2, 100);
+            store.Add(start + second, 120, 150, -2, 100);
+            store.Add(start + 2 * second, 2, 20, 30, 100);
+            store.Add(start + 10 * second, 2, -1, 180, 100);
+            store.Add(start + 11 * second, 2, 20, 30, 100);
+            bool fed = store.Events.Count == 2 && store.Events[0].Local && !store.Events[0].GameSeen && !store.Events[1].Local && store.Events[1].GameBad && store.Events[1].PeakG == 180 && store.Events[1].Lost == 1;
+            report.AppendLine((fed ? "ok" : "FAILED") + ": a spike with a slow router is local, one with a good router is not, and the game ping is noted");
+
+            int local, beyond, seen, bad;
+            List<SpikeEvent> mixed = new List<SpikeEvent>();
+            for (int k = 0; k < 4; k++)
+            {
+                SpikeEvent e = new SpikeEvent();
+                e.Local = k < 3;
+                mixed.Add(e);
+            }
+            Fault.Count(mixed, out local, out beyond, out seen, out bad);
+            report.AppendLine((local == 3 && beyond == 1 && seen == 0 ? "ok" : "FAILED") + ": 3 local + 1 beyond the router -> " + Fault.Summary(mixed, true));
+            List<SpikeEvent> provider = new List<SpikeEvent>();
+            provider.Add(new SpikeEvent()); provider.Add(new SpikeEvent());
+            provider[0].GameSeen = provider[1].GameSeen = provider[1].GameBad = true;
+            Fault.Count(provider, out local, out beyond, out seen, out bad);
+            report.AppendLine((local == 0 && beyond == 2 && seen == 2 && bad == 1 ? "ok" : "FAILED") + ": 2 beyond the router, game server hit once -> " + Fault.Summary(provider, false));
+            List<SpikeEvent> onlyLocal = mixed.GetRange(0, 3);
+            report.AppendLine((Fault.Summary(onlyLocal, false) != Fault.Summary(onlyLocal, true) ? "ok" : "FAILED") + ": only local, on cable -> " + Fault.Summary(onlyLocal, false));
+            string none = Fault.Summary(new List<SpikeEvent>(), true);
+            report.AppendLine((none.Length > 0 && none == Fault.Summary(new List<SpikeEvent>(), false) ? "ok" : "FAILED") + ": no spike -> " + none);
+            return report.ToString();
         }
 
         // ---------- tray icon: Deck's own icon, or the current ping as a number ----------
@@ -110,7 +175,7 @@ namespace Deck
             if (Engine.HasSample)
             {
                 RangeStats st = Engine.Data.Stats(DateTime.Now.Ticks - 600 * TimeSpan.TicksPerSecond);
-                tip = "Internet " + PingLook.Ms(Engine.LastI) + "  Routeur " + PingLook.Ms(Engine.LastR) + "\n" + st.Events + (st.Events > 1 ? " pics" : " pic") + " sur les 10 dernières min";
+                tip = "Internet " + PingLook.Ms(Engine.LastI) + L.T("  Routeur ") + PingLook.Ms(Engine.LastR) + "\n" + st.Events + (st.Events > 1 ? L.T(" pics") : L.T(" pic")) + L.T(" sur les 10 dernières min");
             }
             app.SetTrayText(tip);
         }

@@ -13,6 +13,9 @@ namespace Deck
     {
         public bool StartedByWindows;   // --startup: stay in the tray
         public string SnapshotDir;      // --snapshot <folder>: save pictures of every page there and exit
+        public float Scale;             // --scale: draw the snapshot as on a screen at this scaling (0 = this screen's)
+        public string Language;         // --lang: the snapshot's language (null = French)
+        public bool ScreenTest;         // --screens: with --snapshot, move the real window across the screens and record what happens
     }
 
     class DeckApp : ApplicationContext
@@ -21,6 +24,7 @@ namespace Deck
         public readonly Config Cfg;
         public readonly List<IModule> Modules = new List<IModule>();
         public readonly MainWindow Window;
+        public readonly Hotkeys Hotkeys = new Hotkeys();
 
         // Raised after the colours changed, for anything a module drew itself (tray icons).
         public event Action ThemeChanged;
@@ -35,8 +39,13 @@ namespace Deck
             DataDir = dataDir;
             Cfg = new Config(Path.Combine(dataDir, "settings.ini"));
             bool snapshot = options.SnapshotDir != null;
+            Hotkeys.Active = !snapshot;
+            FollowsScreens = !snapshot || options.ScreenTest;
+
+            if (!snapshot && Cfg.Get("app.Language", "").Length == 0) Cfg.Set("app.Language", L.Code);
 
             Theme.Init();
+            if (snapshot && options.Scale >= 0.5f && options.Scale <= 4f) Theme.SetScale(options.Scale);
             Theme.Apply(Cfg.Get("app.Appearance", "system"), Cfg.Get("app.Accent", Theme.DefaultAccent));
 
             CreateModules(snapshot);
@@ -47,7 +56,7 @@ namespace Deck
             {
                 if (Installed) Install.Register();
                 Startup.Repair(exePath);
-                if (options.StartedByWindows) Cfg.Set("app.LastAutoStart", DateTime.Now.ToString("d MMM yyyy 'à' HH:mm"));
+                if (options.StartedByWindows) Cfg.Set("app.LastAutoStart", DateTime.Now.ToString(L.T("d MMM yyyy 'à' HH:mm")));
                 Log.Note(options.StartedByWindows ? "started by Windows" : "started by hand");
             }
 
@@ -78,7 +87,7 @@ namespace Deck
             }
             Application.ApplicationExit += delegate { StopModules(); };
 
-            if (snapshot) Snapshot.Schedule(this, options.SnapshotDir);
+            if (snapshot) Snapshot.Schedule(this, options.SnapshotDir, options.ScreenTest);
             else
             {
                 // Look for a new version half a minute after starting, then once a day.
@@ -100,6 +109,9 @@ namespace Deck
             Modules.Add(new NetworkModule());
             Modules.Add(new RiotModule(snapshot ? "DeckSnapshot:" : RiotModule.CredentialPrefix));
             Modules.Add(new TimersModule());
+            Modules.Add(new AudioModule());
+            Modules.Add(new LauncherModule());
+            Modules.Add(new StatsModule());
         }
 
         public T Module<T>() where T : class, IModule
@@ -157,7 +169,7 @@ namespace Deck
         {
             if (updating) return;
             updating = true;
-            if (manual) SetUpdateStatus("Recherche de mises à jour…");
+            if (manual) SetUpdateStatus(L.T("Recherche de mises à jour…"));
             try
             {
                 Release latest = await Task.Run(delegate { return Updater.Latest(); });
@@ -165,19 +177,19 @@ namespace Deck
                 {
                     bool news = Update == null || Update.Version != latest.Version;
                     Update = latest;
-                    UpdateStatus = "La version " + latest.Version + " est disponible.";
-                    if (!manual && news) Notify("Mise à jour disponible", "Deck " + latest.Version + " est prêt à être installé.", false, delegate { ShowWindow(MainWindow.SettingsId); });
+                    UpdateStatus = L.T("La version ") + latest.Version + L.T(" est disponible.");
+                    if (!manual && news) Notify(L.T("Mise à jour disponible"), "Deck " + latest.Version + L.T(" est prêt à être installé."), false, delegate { ShowWindow(MainWindow.SettingsId); });
                 }
                 else
                 {
                     Update = null;
-                    UpdateStatus = "Deck est à jour.";
+                    UpdateStatus = L.T("Deck est à jour.");
                 }
             }
             catch (Exception ex)
             {
                 Log.Error("update check", ex);
-                if (manual) UpdateStatus = "Impossible de joindre GitHub. Réessaie plus tard.";
+                if (manual) UpdateStatus = L.T("Impossible de joindre GitHub. Réessaie plus tard.");
             }
             finally
             {
@@ -191,9 +203,9 @@ namespace Deck
         {
             Release release = Update;
             if (release == null || updating) return;
-            if (!Dialogs.Confirm(Window, "Installer la mise à jour", "Installer Deck " + release.Version + "\u00a0? Deck redémarre juste après. Tes réglages et tes comptes ne changent pas.", "Installer", false)) return;
+            if (!Dialogs.Confirm(Window, L.T("Installer la mise à jour"), L.T("Installer Deck ") + release.Version + L.T("\u00a0? Deck redémarre juste après. Tes réglages et tes comptes ne changent pas."), L.T("Installer"), false)) return;
             updating = true;
-            SetUpdateStatus("Téléchargement de la version " + release.Version + "…");
+            SetUpdateStatus(L.T("Téléchargement de la version ") + release.Version + "…");
             try
             {
                 await Task.Run(delegate { Updater.Install(release, ExePath, Path.Combine(DataDir, "update")); });
@@ -203,16 +215,56 @@ namespace Deck
             {
                 Log.Error("update install", ex);
                 updating = false;
-                SetUpdateStatus("La mise à jour a échoué\u00a0: " + ex.Message);
+                SetUpdateStatus(L.T("La mise à jour a échoué\u00a0: ") + ex.Message);
             }
         }
 
         // ---------- window ----------
 
+        // ---------- screen scaling ----------
+        // Each screen can have its own scaling (100%, 175%...). The main window and its dialogs are
+        // drawn at the scaling of the screen the window is on; while it is hidden, at the main
+        // screen's, which is where a dialog without the window opens. Controls take their sizes
+        // when they are built, so a change builds the window's content again.
+
+        // False in the self check, whose pictures are drawn at one fixed scaling off screen.
+        public readonly bool FollowsScreens;
+
+        public void Rescale(float scale)
+        {
+            if (scale <= 0 || Math.Abs(scale - Theme.Scale) < 0.01f) return;
+            Theme.SetScale(scale);
+            Window.Rescaled();
+        }
+
+        static float MainScreenScale()
+        {
+            Rectangle area = Screen.PrimaryScreen.Bounds;
+            return Native.ScaleAt(new Point(area.Left + area.Width / 2, area.Top + area.Height / 2));
+        }
+
+        // Restarts Deck, for the changes that need it (language, imported settings).
+        public void Restart()
+        {
+            try { System.Diagnostics.Process.Start(ExePath, Program.UpdatedArgument); } catch (Exception ex) { Log.Error("restart", ex); return; }
+            Exit();
+        }
+
+        public void SetLanguage(string code)
+        {
+            if (code == L.Code) return;
+            Cfg.Set("app.Language", code);
+            Restart();
+        }
+
         // pageId: the page to open, or null to keep the current one.
         public void ShowWindow(string pageId)
         {
-            if (!Window.Visible) Window.Show();
+            if (!Window.Visible)
+            {
+                if (FollowsScreens) Window.FitScreen();
+                Window.Show();
+            }
             if (Window.WindowState == FormWindowState.Minimized) Window.WindowState = FormWindowState.Normal;
             if (pageId != null) Window.ShowPage(pageId);
             Window.Activate();
@@ -221,9 +273,10 @@ namespace Deck
 
         public void WindowHidden()
         {
+            if (FollowsScreens) Rescale(MainScreenScale());
             if (tray == null || Cfg.GetBool("app.TrayHintShown", false)) return;
             Cfg.Set("app.TrayHintShown", true);
-            Notify("Deck tourne toujours", "Il reste dans la zone de notification. Clic droit sur l'icône pour quitter.", false, null);
+            Notify(L.T("Deck tourne toujours"), L.T("Il reste dans la zone de notification. Clic droit sur l'icône pour quitter."), false, null);
         }
 
         public void SetTheme(string appearance, string accent)
@@ -307,6 +360,13 @@ namespace Deck
             noticeTimer.Start();
         }
 
+        // Deck's own notification card, with up to two buttons (see Toast).
+        public void ShowToast(string title, string text, int seconds, string[] labels, Action[] actions, Action click)
+        {
+            if (tray == null) return;
+            Toast.Show(title, text, seconds, labels, actions, click);
+        }
+
         // The tray icon's right-click menu. Built each time it opens, so module entries (the
         // account list) are always current.
         public TrayPopup BuildTrayPopup()
@@ -317,10 +377,11 @@ namespace Deck
                 try { m.AddTrayItems(menu); } catch (Exception ex) { Log.Error("tray " + m.Id, ex); }
             }
             menu.Separator();
-            menu.Item("\uE8A7", "Ouvrir Deck", delegate { ShowWindow(null); });
-            menu.Item("\uE713", "Paramètres", delegate { ShowWindow(MainWindow.SettingsId); });
-            menu.Item("\uE7E8", "Quitter", Exit);
-            return new TrayPopup(menu);
+            menu.Item("\uE8A7", L.T("Ouvrir Deck"), delegate { ShowWindow(null); });
+            menu.Item("\uE713", L.T("Paramètres"), delegate { ShowWindow(MainWindow.SettingsId); });
+            menu.Item("\uE7E8", L.T("Quitter"), Exit);
+            // Drawn for the screen it opens on, which may not be the main window's.
+            return new TrayPopup(menu, tray == null ? Look.For(Theme.Scale) : Look.At(Cursor.Position));
         }
 
         // ---------- exit ----------
@@ -340,6 +401,7 @@ namespace Deck
         public void Exit()
         {
             if (tray != null) tray.Visible = false;
+            Toast.CloseAll();
             StopModules();
             Window.AllowClose = true;
             Window.Close();

@@ -13,6 +13,9 @@ namespace Deck
         // Internet ping target.
         public string Target { get { return c.Get("network.Target", "1.1.1.1"); } set { c.Set("network.Target", value); } }
 
+        // Optional third ping target: a game server's address. Empty = not measured.
+        public string GameTarget { get { return c.Get("network.GameTarget", ""); } set { c.Set("network.GameTarget", value); } }
+
         // Above this (or lost) counts as a lag spike.
         public int SpikeMs { get { return c.GetInt("network.SpikeMs", 100, 20, 2000); } set { c.Set("network.SpikeMs", value); } }
 
@@ -46,5 +49,6 @@ namespace Deck
         public bool CapChart { get { return c.GetBool("network.CapChart", false); } set { c.Set("network.CapChart", value); } }
         public bool ShowInternet { get { return c.GetBool("network.ShowInternet", true); } set { c.Set("network.ShowInternet", value); } }
         public bool ShowRouter { get { return c.GetBool("network.ShowRouter", true); } set { c.Set("network.ShowRouter", value); } }
+        public bool ShowGame { get { return c.GetBool("network.ShowGame", true); } set { c.Set("network.ShowGame", value); } }
     }
 }

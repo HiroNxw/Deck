@@ -63,6 +63,54 @@ namespace Deck
         public void Set(string key, int value) { Set(key, value.ToString(CultureInfo.InvariantCulture)); }
         public void Set(string key, bool value) { Set(key, value ? "1" : "0"); }
 
+        // ---------- export and import ----------
+
+        static readonly string[] Owners = { "app.", "network.", "riot.", "timers.", "audio.", "launcher.", "stats." };
+
+        // Whether a setting goes into an export and is accepted from one. Left out: anything
+        // that names an account or is tied to this PC's saved passwords, the Discord address
+        // (whoever has it can post there), and notes Deck keeps for itself.
+        public static bool IsPortable(string key)
+        {
+            bool known = false;
+            foreach (string owner in Owners) if (key.StartsWith(owner, StringComparison.OrdinalIgnoreCase)) known = true;
+            if (!known) return false;
+            foreach (string personal in new string[] { "riot.Meta.", "riot.Lock", "riot.Session", "riot.LastAccount", "timers.Webhook", "timers.DiscordId", "app.LastAutoStart", "app.TrayHintShown" })
+            {
+                if (key.StartsWith(personal, StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            return true;
+        }
+
+        // Writes the portable settings to file. Returns how many.
+        public int Export(string file)
+        {
+            List<string> lines = new List<string>();
+            foreach (KeyValuePair<string, string> kv in values)
+            {
+                if (IsPortable(kv.Key)) lines.Add(kv.Key + "=" + kv.Value);
+            }
+            File.WriteAllLines(file, lines);
+            return lines.Count;
+        }
+
+        // Takes the portable settings from file over the current ones. Returns how many.
+        public int Import(string file)
+        {
+            int taken = 0;
+            foreach (string line in File.ReadAllLines(file))
+            {
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = line.Substring(0, eq).Trim();
+                if (!IsPortable(key)) continue;
+                values[key] = line.Substring(eq + 1).Trim();
+                taken++;
+            }
+            if (taken > 0) Save();
+            return taken;
+        }
+
         // Written to a temporary file first, so a crash mid-write never leaves half a settings file.
         void Save()
         {

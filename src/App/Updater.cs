@@ -59,7 +59,7 @@ namespace Deck
         {
             string json = Text("https://api.github.com/repos/" + Info.Repo + "/releases/latest");
             Match tag = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([0-9]+(\\.[0-9]+)*)\"");
-            if (!tag.Success) throw new InvalidOperationException("Réponse inattendue de GitHub.");
+            if (!tag.Success) throw new InvalidOperationException(L.T("Réponse inattendue de GitHub."));
             Release release = new Release();
             release.Version = tag.Groups[1].Value;
             string ours = "https://github.com/" + Info.Repo + "/releases/download/";
@@ -91,7 +91,7 @@ namespace Deck
         // exits right after. workDir is where the download is kept meanwhile.
         public static void Install(Release release, string exe, string workDir)
         {
-            if (release.ExeUrl.Length == 0 || release.HashUrl.Length == 0) throw new InvalidOperationException("Cette version n'a pas de fichier à installer.");
+            if (release.ExeUrl.Length == 0 || release.HashUrl.Length == 0) throw new InvalidOperationException(L.T("Cette version n'a pas de fichier à installer."));
             Directory.CreateDirectory(workDir);
             string fresh = Path.Combine(workDir, "Deck.exe.download");
             Download(release.ExeUrl, fresh);
@@ -100,7 +100,7 @@ namespace Deck
             if (expected.Length < 64 || Sha256(fresh) != expected.Substring(0, 64))
             {
                 File.Delete(fresh);
-                throw new InvalidOperationException("Le téléchargement est incomplet ou a été modifié. Réessaie.");
+                throw new InvalidOperationException(L.T("Le téléchargement est incomplet ou a été modifié. Réessaie."));
             }
 
             // Windows lets a running exe be renamed, so the new one can take its name.

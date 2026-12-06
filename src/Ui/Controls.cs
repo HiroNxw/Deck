@@ -344,6 +344,71 @@ namespace Deck
         }
     }
 
+    // Shows a keyboard shortcut and lets the user set it: click, then press the keys.
+    // Escape leaves it as it was; Backspace or Delete removes the shortcut.
+    class HotkeyBox : Canvas
+    {
+        public string Combo = "";
+        public event Action Changed;
+        bool capturing;
+
+        public HotkeyBox(int width)
+        {
+            SetStyle(ControlStyles.Selectable, true);
+            TabStop = true;
+            Cursor = Cursors.Hand;
+            Size = new Size(width, Theme.Px(34));
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            Focus();
+            capturing = true;
+            Invalidate();
+            base.OnClick(e);
+        }
+
+        protected override void OnLostFocus(EventArgs e) { capturing = false; Invalidate(); base.OnLostFocus(e); }
+
+        // Runs before the dialog sees the key, so Enter, Escape and Alt combinations reach the box.
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (!capturing) return base.ProcessCmdKey(ref msg, keyData);
+            Keys key = keyData & Keys.KeyCode;
+            bool plain = (keyData & Keys.Modifiers) == 0;
+            if (plain && key == Keys.Escape) capturing = false;
+            else if (plain && (key == Keys.Back || key == Keys.Delete)) Set("");
+            else
+            {
+                string combo = Hotkeys.From(keyData);
+                if (combo.Length > 0) Set(combo);
+            }
+            Invalidate();
+            return true;
+        }
+
+        void Set(string combo)
+        {
+            capturing = false;
+            if (combo == Combo) return;
+            Combo = combo;
+            if (Changed != null) Changed();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Backdrop);
+            Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+            Theme.FillRound(g, Theme.Bg, r, Theme.Px(6));
+            Theme.StrokeRound(g, capturing ? Theme.Mix(Theme.Primary, Theme.TextDim, 0.35f) : Theme.Border, r, Theme.Px(6));
+            string text = capturing ? L.T("Appuie sur les touches…") : Combo.Length == 0 ? L.T("Aucun") : Hotkeys.Display(Combo);
+            Size ts = Measure(g, text, Theme.Body);
+            DrawStr(g, text, Theme.Body, capturing || Combo.Length == 0 ? Theme.TextDim : Theme.Text, new Rectangle(Theme.Px(10), (Height - ts.Height) / 2 - 1, Width - Theme.Px(20), ts.Height));
+        }
+    }
+
     // Round colour button used to pick the accent colour.
     class Swatch : Canvas
     {

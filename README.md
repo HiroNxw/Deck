@@ -4,13 +4,42 @@ One small tray app for your own tools. It has a sidebar window, a tray icon and 
 
 | Module | What it does |
 | --- | --- |
-| **Network** | Pings your router and the internet every second, logs it, shows the ping in the tray icon and lists lag spikes. (The former Lag Monitor.) |
-| **Riot accounts** | Saves your Riot accounts and signs the Riot Client in to one with a click. Can open a game afterwards. |
-| **Timers** | Reminders with a Windows notification and a sound. Ready-made timers for the game ROB RUN: settlement tax (1 hour) and grow table (time worked out from the table's modifications). |
+| **Network** | Pings your router, the internet and optionally a game server every second, logs it, lists lag spikes and says whether they come from your own network or from beyond it. (The former Lag Monitor.) |
+| **Riot accounts** | Saves your Riot accounts and signs the Riot Client in to one with a click, a tray entry or a keyboard shortcut. With a password, or without one from a saved session. Optional code that encrypts what is saved. |
+| **Timers** | Reminders with a notification card (restart or snooze buttons), a sound, an optional Discord mention, a keyboard shortcut to restart and an optional always-on-top countdown. Ready-made timers for the game ROB RUN. |
+| **Audio** | Lists playback and recording devices and makes one the Windows default with a click or a shortcut. |
+| **Games** | A short list of shortcuts to start games and programs. |
+| **System** | Processor, memory and graphics card load and the graphics card temperature, while its page is open. |
 
 Each module can be switched off in Settings > Modules. A module that is off does nothing in the background and is hidden from the sidebar and the tray menu.
 
-The interface is in French. Code and comments are in English.
+The interface is in French or English (Settings > Langue). Code and comments are in English.
+
+## Projects that do these things better
+
+Deck is a personal all-in-one. Several of its modules are small versions of what established open-source projects do more completely. If one module is all you need, use the real thing:
+
+| Deck module | Project | What it adds |
+| --- | --- | --- |
+| Audio | [SoundSwitch](https://github.com/Belphemur/SoundSwitch) | Profiles, per-app rules, banners, recording device hotkeys |
+| Games | [Playnite](https://playnite.link) | A full game library: store imports, covers, play time, emulators |
+| Riot accounts (saved sessions) | [TcNo Account Switcher](https://github.com/TCNOco/TcNo-Acc-Switcher) | The same password-free method for Steam, Epic, Battle.net and many more |
+| Riot accounts (passwords) | [AccountSwitcher](https://github.com/ahizechi/AccountSwitcher) | The app the password method follows |
+| System | Windows Task Manager | The same numbers, always available |
+
+No code from these projects is used. Deck calls the same Windows functions with its own code.
+
+## Games with anti-cheat
+
+Deck is built to stay out of every game's way:
+
+- It never reads or writes a game's memory, never injects anything into another program and never draws inside one. The notification card and the countdown are ordinary windows.
+- It never sends keys or clicks to a game. Shortcuts are registered with Windows (`RegisterHotKey`), the way media keys are; Deck does not watch the keyboard.
+- It opens no process except the Riot Client's and Riot games', by name, and only to close them when you switch account. Every other program, including other games and their anti-cheat, is never opened.
+- It installs no driver and never asks for administrator rights. That is why there is no processor temperature: the tools that show it load a kernel driver (WinRing0) that Microsoft Defender flags as vulnerable and that anti-cheat software can refuse.
+- The game shortcuts only ask Windows to start what you listed, like a double-click, and read the file's icon like Explorer does.
+
+No program can promise how a given anti-cheat judges it. What can be said is that Deck does none of the things anti-cheat looks for.
 
 ## Install
 
@@ -49,6 +78,9 @@ src\Ui\                  theme, controls, main window, settings page, dialogs
 src\Modules\Network\     the lag monitor
 src\Modules\Riot\        the account switcher
 src\Modules\Timers\      reminders
+src\Modules\Audio\       the audio device switcher
+src\Modules\Launcher\    the game shortcuts
+src\Modules\Stats\       system load
 assets\fonts\            the Geist font files, built into the exe
 
 Installed copy:
@@ -57,7 +89,8 @@ Installed copy:
 Copy in the source folder: data\ next to Deck.exe
 
 Data:
-  settings.ini           every setting ("app.", "network.", "riot.", "timers." keys)
+  settings.ini           every setting (keys start with "app." or a module's id)
+  riot-sessions\         saved Riot sign-in sessions, encrypted (only if you use them)
   logs\netlog_*.csv      one ping log per day
   error.log              unexpected errors, if any
   deck.log               one line per launch (by Windows or by hand)
@@ -70,6 +103,14 @@ Data:
 
 Build pages from the controls in `src\Ui\Controls.cs` (`Btn`, `Switch`, `TextInput`, `Txt`) and take every colour from `Theme`, so the page follows light/dark and the accent colour.
 
+## Screens and languages
+
+Deck is drawn for the scaling of the screen it is on (100%, 175%...), so it stays sharp when moved between screens; the tray menu, the notification card and the countdown each take the scaling of their own screen. Every interface text is written in French in the code inside `L.T("…")`, and `src\App\LangEnglish.cs` holds the English for each one.
+
+## Self check
+
+`Deck.exe --snapshot <folder>` saves a picture of every page and dialog and a few text reports into `<folder>` and exits, without touching your settings or accounts. Add `--scale 1.75` for a 175% screen, `--lang en` for English, `--screens` to move the real window across your screens.
+
 ## Start with Windows
 
 Windows keeps two records per startup app: the command (registry `Run` key) and an on/off record (`StartupApproved`, what Task Manager's Startup apps page edits). Lag Monitor only wrote the first, and on this PC Windows never launched it. Deck writes both, repairs them at every launch, and Settings shows when Windows last started it. `data\deck.log` has the history.
@@ -79,11 +120,13 @@ Windows keeps two records per startup app: the command (registry `Run` key) and 
 - **Passwords** are stored only in Windows Credential Manager (entries named `Deck:<nickname>`), encrypted by Windows for your Windows account on this PC. They are never written to `settings.ini` or any log.
 - **Signing in** uses Windows UI Automation to set the username and password on the Riot Client's own sign-in form and press its button. No keystrokes are simulated. It refuses a password box that isn't masked, and does nothing while a Riot game is running.
 - **Closing programs**: only the Riot Client from the folder Riot's install records name, and Riot games from Riot's game folders or by their known exe names.
-- **Network**: this module makes no connections. Deck as a whole sends the pings and asks GitHub for the latest release, nothing else.
+- **Network**: this module makes no connections. Deck as a whole sends the pings, asks GitHub for the latest release and, only if you fill in a Discord webhook, posts timer reminders to it. Nothing else.
 - **Limit worth knowing**: anything running under your Windows account can read Credential Manager. That is the trade-off for one-click switching.
 - **Remembered sign-in**: before starting the client, Deck removes the saved-login block (`psl`) from the client's own `RiotGamesPrivateSettings.yaml`. Otherwise a client with "Stay signed in" would go straight back to the old account. The rest of that file, including the entry that marks this PC as a known device, is left as it was.
+- **Without a password**: an account can instead keep a copy of the files in which the Riot Client remembers a sign-in ("Stay signed in"), and put that copy back to switch. Nothing is typed and no password is stored. The copy is as good as the password while the session lasts, so it is encrypted by Windows for your account (and by the code lock when it is on) in `riot-sessions\`. Deck refreshes the copy when you switch away, on the assumption that the client is still signed in to the account Deck put there; if you sign in to another account by hand in between, save that account's session again.
+- **Code lock** (Settings > Riot accounts): saved passwords and sessions are also encrypted with a key made from a code you choose (PBKDF2-HMAC-SHA256, 200,000 rounds, then AES-256 with an HMAC). The code is stored nowhere and is asked once per Deck session. A long phrase protects against a program that copies the saved data; a short PIN only against someone at your keyboard. A forgotten code cannot be recovered: the locked accounts have to be added again.
 - If Riot asks for a captcha or a code after the password, you complete it yourself. "Stay signed in" is always left unticked.
-- Settings > Riot accounts > **Run check** tells you whether Deck can see the sign-in screen, without touching any password.
+- Settings > Riot accounts > **Vérifier** tells you whether Deck can see the sign-in screen, without touching any password.
 
 To remove everything: uninstall Deck from Windows' installed apps and switch on "Supprimer aussi mes réglages, journaux et comptes Riot". Saved accounts can also be removed by hand in Credential Manager > Windows Credentials (entries named `Deck:`).
 
@@ -91,4 +134,4 @@ To remove everything: uninstall Deck from Windows' installed apps and switch on 
 
 The interface is set in [Geist](https://vercel.com/font) (Vercel, SIL Open Font License, see `assets\fonts\Geist-OFL.txt`). The three font files are built into the exe and loaded for Deck only; nothing is installed in Windows.
 
-The Riot module follows the method of [AccountSwitcher](https://github.com/ahizechi/AccountSwitcher) by ahizechi (MIT, see `LICENSE-AccountSwitcher.txt`), rewritten in C# without its updater and installer. Deck is not made or endorsed by Riot Games.
+The Riot module's password method follows [AccountSwitcher](https://github.com/ahizechi/AccountSwitcher) by ahizechi (MIT, see `LICENSE-AccountSwitcher.txt`), rewritten in C# without its updater and installer. The other projects Deck's modules are modelled on are listed under "Projects that do these things better". Deck is not made or endorsed by Riot Games.

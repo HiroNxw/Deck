@@ -1,0 +1,209 @@
+// Deck - its own notification: a small card at the bottom right of the main screen, with up to
+// two buttons (which a Windows tray notification can't have). It never takes the keyboard focus,
+// so it doesn't interrupt what you are doing, and it is an ordinary window: nothing is drawn
+// inside another program.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace Deck
+{
+    class Toast : Form
+    {
+        const int None = -2, CloseBox = -1;
+        static readonly List<Toast> open = new List<Toast>();
+
+        readonly Look look;
+        readonly string title, text;
+        readonly string[] labels;
+        readonly Action[] actions;
+        readonly Action click;
+        readonly Timer life = new Timer();
+        readonly Rectangle[] buttons;
+        Rectangle textArea;
+        int secondsLeft, hover = None;
+        bool ownBorder = true, closed;
+
+        // labels/actions: up to two buttons (may be empty). click: runs when the card itself is
+        // clicked (may be null). The card goes away by itself after seconds, unless the mouse is on it.
+        public static void Show(string title, string text, int seconds, string[] labels, Action[] actions, Action click)
+        {
+            while (open.Count >= 4) open[0].Dismiss();
+            Toast t = new Toast(title, text, seconds, labels, actions, click);
+            open.Add(t);
+            Restack();
+            t.Show();
+        }
+
+        // For the self check: a card that is never shown on screen and never counts down.
+        internal static Toast Preview(string title, string text, string[] labels)
+        {
+            Toast t = new Toast(title, text, 0, labels, new Action[labels.Length], null);
+            t.life.Stop();
+            return t;
+        }
+
+        public static void CloseAll()
+        {
+            while (open.Count > 0) open[0].Dismiss();
+        }
+
+        Toast(string title, string text, int seconds, string[] labels, Action[] actions, Action click)
+        {
+            this.title = title; this.text = text; this.labels = labels; this.actions = actions; this.click = click;
+            secondsLeft = seconds;
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            look = Look.At(new Point(area.Right - 1, area.Bottom - 1));
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            AutoScaleMode = AutoScaleMode.None;
+            BackColor = Theme.Bg;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+
+            int pad = look.Px(14), width = look.Px(340), inner = width - 2 * pad;
+            int y = pad + Canvas.Measure(title, look.BodyBold).Height + look.Px(4);
+            int textH = Canvas.MeasureWrapped(text, look.Body, inner);
+            textArea = new Rectangle(pad, y, inner, textH + look.Px(2));
+            y += textH;
+            buttons = new Rectangle[labels.Length];
+            if (labels.Length > 0)
+            {
+                y += look.Px(12);
+                int x = width - pad;
+                for (int i = labels.Length - 1; i >= 0; i--)
+                {
+                    int w = Canvas.Measure(labels[i], look.BodyBold).Width + look.Px(26);
+                    x -= w;
+                    buttons[i] = new Rectangle(x, y, w, look.Px(30));
+                    x -= look.Px(8);
+                }
+                y += look.Px(30);
+            }
+            ClientSize = new Size(width, y + pad);
+
+            life.Interval = 1000;
+            life.Tick += delegate
+            {
+                if (Bounds.Contains(Cursor.Position)) return;
+                if (--secondsLeft <= 0) Dismiss();
+            };
+            life.Start();
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams p = base.CreateParams;
+                p.ExStyle |= 0x80 | 0x08000000 | 0x8;   // tool window (not in Alt+Tab), never activated, on top
+                return p;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ownBorder = !Native.RoundPopup(Handle, Theme.Border);
+        }
+
+        // Newest at the bottom, older ones above it.
+        static void Restack()
+        {
+            Rectangle area = Screen.PrimaryScreen.WorkingArea;
+            int y = area.Bottom;
+            for (int i = open.Count - 1; i >= 0; i--)
+            {
+                Toast t = open[i];
+                y -= t.Height + t.look.Px(12);
+                t.Location = new Point(area.Right - t.Width - t.look.Px(16), y);
+            }
+        }
+
+        void Dismiss()
+        {
+            if (closed) return;
+            closed = true;
+            life.Dispose();
+            open.Remove(this);
+            Close();
+            Dispose();
+            Restack();
+        }
+
+        Rectangle CloseRect { get { int s = look.Px(26); return new Rectangle(ClientSize.Width - s - look.Px(6), look.Px(6), s, s); } }
+
+        int Hit(Point p)
+        {
+            if (CloseRect.Contains(p)) return CloseBox;
+            for (int i = 0; i < buttons.Length; i++) if (buttons[i].Contains(p)) return i;
+            return None;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int h = Hit(e.Location);
+            if (h != hover) { hover = h; Invalidate(); }
+            Cursor = h != None || click != null ? Cursors.Hand : Cursors.Default;
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e) { hover = None; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (e.Button != MouseButtons.Left) return;
+            int h = Hit(e.Location);
+            Action run = h >= 0 ? actions[h] : h == None ? click : null;
+            Dismiss();
+            if (run != null)
+            {
+                try { run(); } catch (Exception ex) { Log.Error("toast", ex); }
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Theme.Bg);
+            if (ownBorder)
+            {
+                using (Pen p = new Pen(Theme.Border)) g.DrawRectangle(p, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+            }
+            int pad = look.Px(14);
+            Rectangle close = CloseRect;
+            Canvas.DrawStr(g, title, look.BodyBold, Theme.Text, new Rectangle(pad, pad, close.X - pad - look.Px(4), look.Px(24)));
+            if (hover == CloseBox) Theme.FillRound(g, Theme.Muted, close, look.Px(6));
+            Size cs = Canvas.Measure(g, "", look.Icons);
+            Canvas.DrawStr(g, "", look.Icons, hover == CloseBox ? Theme.Text : Theme.TextDim, close.X + (close.Width - cs.Width) / 2, close.Y + (close.Height - cs.Height) / 2);
+            Canvas.DrawWrapped(g, text, look.Body, Theme.TextDim, textArea);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Rectangle r = new Rectangle(buttons[i].X, buttons[i].Y, buttons[i].Width - 1, buttons[i].Height - 1);
+                bool primary = i == 0;
+                Color fg;
+                if (primary)
+                {
+                    Theme.FillRound(g, hover == i ? Theme.Mix(Theme.Primary, Theme.Bg, 0.15f) : Theme.Primary, r, look.Px(6));
+                    fg = Theme.PrimaryText;
+                }
+                else
+                {
+                    if (hover == i) Theme.FillRound(g, Theme.Muted, r, look.Px(6));
+                    Theme.StrokeRound(g, Theme.Border, r, look.Px(6));
+                    fg = Theme.Text;
+                }
+                Font f = primary ? look.BodyBold : look.Body;
+                Size ts = Canvas.Measure(g, labels[i], f);
+                Canvas.DrawStr(g, labels[i], f, fg, r.X + (r.Width - ts.Width) / 2, r.Y + (r.Height - ts.Height) / 2 - 1);
+            }
+        }
+    }
+}
