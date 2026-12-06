@@ -1,0 +1,233 @@
+// Deck - the main window: a sidebar with one entry per module, and the selected page next to it.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace Deck
+{
+    class MainWindow : Form
+    {
+        public const string SettingsId = "settings";
+
+        readonly DeckApp app;
+        readonly Sidebar sidebar = new Sidebar();
+        readonly Panel host = new Panel();
+        Control page;
+        string pageId;
+
+        public bool AllowClose;
+
+        public MainWindow(DeckApp app)
+        {
+            this.app = app;
+            Text = "Deck";
+            Font = Theme.Body;
+            AutoScaleMode = AutoScaleMode.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            MinimumSize = new Size(Math.Min(Theme.Px(1080), wa.Width), Math.Min(Theme.Px(640), wa.Height));
+            ClientSize = new Size(Math.Min(Theme.Px(1260), wa.Width - Theme.Px(40)), Math.Min(Theme.Px(730), wa.Height - Theme.Px(60)));
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            FillSidebar();
+            sidebar.Picked += ShowPage;
+            Controls.Add(host);
+            Controls.Add(sidebar);
+
+            pageId = app.Cfg.Get("app.Page", SettingsId);
+            ApplyColors();
+            DoLayout();
+        }
+
+        // One entry per module that is switched on, and Settings at the bottom.
+        void FillSidebar()
+        {
+            sidebar.Clear();
+            foreach (IModule m in app.ActiveModules()) sidebar.Add(m.Id, m.Title, m.Glyph, false);
+            sidebar.Add(SettingsId, "Paramètres", "", true);
+        }
+
+        // A module was switched on or off: update the sidebar and build the current page again.
+        public void ModulesChanged()
+        {
+            FillSidebar();
+            if (page != null) ShowPage(pageId);
+        }
+
+        void ApplyColors()
+        {
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Text;
+            host.BackColor = Theme.Bg;
+            if (IsHandleCreated) Native.StyleTitleBar(Handle, Theme.Dark, Theme.Bg, Theme.Text);
+            sidebar.Invalidate();
+        }
+
+        // After Theme.Apply: recolour the window and build the current page again in the new colours.
+        public void ApplyTheme()
+        {
+            ApplyColors();
+            if (page != null) ShowPage(pageId);
+        }
+
+        // id: the Id of a module that is switched on, or SettingsId. Anything else opens the
+        // first module's page (Settings when every module is off).
+        public void ShowPage(string id)
+        {
+            List<IModule> active = app.ActiveModules();
+            Control next = null;
+            foreach (IModule m in active) if (m.Id == id) next = m.CreatePage();
+            if (next == null && id != SettingsId && active.Count > 0)
+            {
+                id = active[0].Id;
+                next = active[0].CreatePage();
+            }
+            if (next == null)
+            {
+                id = SettingsId;
+                next = new SettingsPage(app);
+            }
+            host.SuspendLayout();
+            if (page != null)
+            {
+                host.Controls.Remove(page);
+                page.Dispose();
+            }
+            page = next;
+            pageId = id;
+            page.Dock = DockStyle.Fill;
+            host.Controls.Add(page);
+            host.ResumeLayout();
+            sidebar.Select(id);
+            app.Cfg.Set("app.Page", id);
+        }
+
+        void DoLayout()
+        {
+            if (WindowState == FormWindowState.Minimized) return;
+            int sw = Theme.Px(214);
+            sidebar.Bounds = new Rectangle(0, 0, sw, ClientSize.Height);
+            host.Bounds = new Rectangle(sw, 0, Math.Max(10, ClientSize.Width - sw), ClientSize.Height);
+        }
+
+        protected override void OnResize(EventArgs e) { base.OnResize(e); DoLayout(); }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Native.StyleTitleBar(Handle, Theme.Dark, Theme.Bg, Theme.Text);
+        }
+
+        // The page is only built once the window is first shown, so starting in the tray stays light.
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible && page == null) ShowPage(pageId);
+        }
+
+        // Closing the window only hides it: Deck keeps running in the tray.
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (!AllowClose && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+                app.WindowHidden();
+            }
+            base.OnFormClosing(e);
+        }
+    }
+
+    // The navigation column on the left.
+    class Sidebar : Canvas
+    {
+        class Entry
+        {
+            public string Id, Title, Glyph;
+            public bool Bottom;
+        }
+
+        readonly List<Entry> entries = new List<Entry>();
+        string selected = "";
+        int hover = -1;
+
+        public event Action<string> Picked;
+
+        public void Clear()
+        {
+            entries.Clear();
+            hover = -1;
+        }
+
+        public void Add(string id, string title, string glyph, bool bottom)
+        {
+            Entry e = new Entry();
+            e.Id = id; e.Title = title; e.Glyph = glyph; e.Bottom = bottom;
+            entries.Add(e);
+        }
+
+        public void Select(string id)
+        {
+            selected = id;
+            Invalidate();
+        }
+
+        Rectangle RectOf(int index)
+        {
+            int h = Theme.Px(34), step = h + Theme.Px(3), pad = Theme.Px(10);
+            int top = 0, bottom = 0;
+            for (int i = 0; i < index; i++) { if (entries[i].Bottom) bottom++; else top++; }
+            int y = entries[index].Bottom ? Height - Theme.Px(14) - h - bottom * step : Theme.Px(66) + top * step;
+            return new Rectangle(pad, y, Width - 2 * pad, h);
+        }
+
+        int Hit(Point p)
+        {
+            for (int i = 0; i < entries.Count; i++) if (RectOf(i).Contains(p)) return i;
+            return -1;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int h = Hit(e.Location);
+            if (h != hover) { hover = h; Invalidate(); }
+            Cursor = h >= 0 ? Cursors.Hand : Cursors.Default;
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e) { hover = -1; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            int h = Hit(e.Location);
+            if (e.Button == MouseButtons.Left && h >= 0 && Picked != null) Picked(entries[h].Id);
+            base.OnMouseClick(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Theme.Sidebar);
+            using (Pen p = new Pen(Theme.Border)) g.DrawLine(p, Width - 1, 0, Width - 1, Height);
+            DrawStr(g, "Deck", Theme.Title, Theme.Text, Theme.Px(20), Theme.Px(18));
+
+            for (int i = 0; i < entries.Count; i++)
+            {
+                Entry en = entries[i];
+                Rectangle r = RectOf(i);
+                bool on = en.Id == selected;
+                if (on) Theme.FillRound(g, Theme.Muted, r, Theme.Px(6));
+                else if (i == hover) Theme.FillRound(g, Theme.Mix(Theme.Sidebar, Theme.Muted, 0.6f), r, Theme.Px(6));
+                Color fg = on || i == hover ? Theme.Text : Theme.TextDim;
+                Size gs = Measure(g, en.Glyph, Theme.Icons);
+                DrawStr(g, en.Glyph, Theme.Icons, fg, r.X + Theme.Px(11), r.Y + (r.Height - gs.Height) / 2);
+                Font f = on ? Theme.BodyBold : Theme.Body;
+                Size ts = Measure(g, en.Title, f);
+                DrawStr(g, en.Title, f, fg, r.X + Theme.Px(38), r.Y + (r.Height - ts.Height) / 2 - 1);
+            }
+        }
+    }
+}

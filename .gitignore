@@ -1,0 +1,9 @@
+# Built files
+Deck.exe
+Deck.exe.old
+Deck.exe.sha256
+Deck.ico
+Deck-share.zip
+
+# Your own settings and logs (never commit these)
+data/

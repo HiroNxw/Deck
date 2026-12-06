@@ -1,0 +1,269 @@
+// Deck - the Settings page: general options first, then whatever each module adds.
+// Every change applies straight away; there is no Save button.
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace Deck
+{
+    // Lays out settings rows: a label on the left, a control on the right. Modules use it too.
+    class SettingsBuilder
+    {
+        readonly Control parent;
+        readonly int left, width;
+        int y;
+        bool any;
+
+        public SettingsBuilder(Control parent, int left, int width, int top)
+        {
+            this.parent = parent; this.left = left; this.width = width;
+            y = top;
+        }
+
+        public int Bottom { get { return y; } }
+
+        public void Section(string title)
+        {
+            if (any)
+            {
+                y += Theme.Px(12);
+                Rule rule = new Rule();
+                rule.Bounds = new Rectangle(left, y, width, 1);
+                parent.Controls.Add(rule);
+                y += Theme.Px(16);
+            }
+            any = true;
+            Txt caption = new Txt(title, Theme.Label, Tone.Dim);
+            caption.Location = new Point(left, y);
+            parent.Controls.Add(caption);
+            y += Theme.Px(26);
+        }
+
+        public void Row(string label, Control right)
+        {
+            int rowH = Theme.Px(42);
+            Txt text = new Txt(label, Theme.Body, Tone.Normal);
+            text.Width = Math.Min(text.Width, width - right.Width - Theme.Px(16));
+            text.Location = new Point(left, y + (rowH - text.Height) / 2);
+            right.Location = new Point(left + width - right.Width, y + (rowH - right.Height) / 2);
+            parent.Controls.Add(text);
+            parent.Controls.Add(right);
+            y += rowH;
+        }
+
+        public Switch Toggle(string label, bool on, Action<bool> changed)
+        {
+            Switch sw = new Switch(on);
+            sw.Click += delegate { changed(sw.Checked); };
+            Row(label, sw);
+            return sw;
+        }
+
+        // A whole number between min and max, applied when the box loses the focus or on Enter.
+        public void Number(string label, int value, int min, int max, Action<int> changed)
+        {
+            Text(label, value.ToString(), Theme.Px(84), delegate(string typed)
+            {
+                int v;
+                if (!int.TryParse(typed.Trim(), out v)) v = value;
+                v = Math.Max(min, Math.Min(max, v));
+                if (v != value) { value = v; changed(v); }
+                return v.ToString();
+            });
+        }
+
+        // Free text. commit gets what was typed and returns what the box should show.
+        public void Text(string label, string value, int boxWidth, Func<string, string> commit)
+        {
+            TextInput input = new TextInput(boxWidth);
+            input.Value = value;
+            EventHandler apply = delegate { input.Value = commit(input.Value); };
+            input.Box.LostFocus += apply;
+            input.Box.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                apply(s, e);
+            };
+            Row(label, input);
+        }
+
+        public Btn Button(string label, string buttonText, Action click)
+        {
+            Btn b = new Btn(buttonText, BtnKind.Outline);
+            b.Click += delegate { click(); };
+            Row(label, b);
+            return b;
+        }
+
+        // A dim explanatory line under the previous row.
+        public Txt Note(string text)
+        {
+            Txt note = new Txt(text, Theme.Sub, Tone.Dim);
+            note.Location = new Point(left, y - Theme.Px(6));
+            note.Width = width;
+            parent.Controls.Add(note);
+            y += Theme.Px(20);
+            return note;
+        }
+
+        // Several controls side by side, to use as the right-hand side of a Row.
+        public static Control Group(int gap, params Control[] items)
+        {
+            Panel p = new Panel();
+            p.BackColor = Theme.Bg;
+            int x = 0, h = 0;
+            foreach (Control c in items)
+            {
+                c.Location = new Point(x, 0);
+                x += c.Width + gap;
+                h = Math.Max(h, c.Height);
+                p.Controls.Add(c);
+            }
+            foreach (Control c in items) c.Top = (h - c.Height) / 2;
+            p.Size = new Size(Math.Max(1, x - gap), h);
+            return p;
+        }
+    }
+
+    class SettingsPage : Panel
+    {
+        readonly DeckApp app;
+        Txt startupNote, updateNote;
+        Btn updateButton;
+
+        public SettingsPage(DeckApp app)
+        {
+            this.app = app;
+            BackColor = Theme.Bg;
+            AutoScroll = true;
+
+            int m = Theme.Px(28);
+            Txt title = new Txt("Paramètres", Theme.Title, Tone.Normal);
+            title.Location = new Point(m, Theme.Px(22));
+            Controls.Add(title);
+
+            SettingsBuilder b = new SettingsBuilder(this, m, Theme.Px(620), title.Bottom + Theme.Px(18));
+            b.Section("Général");
+            b.Row("Apparence", AppearanceButtons());
+            b.Row("Couleur d'accent", AccentSwatches());
+            b.Toggle("Lancer Deck à l'ouverture de session Windows", Startup.State() == StartupState.On, delegate(bool on)
+            {
+                if (on) Startup.Enable(app.ExePath); else Startup.Disable();
+                ShowStartupNote();
+            });
+            startupNote = b.Note("");
+            ShowStartupNote();
+
+            b.Section("Modules");
+            foreach (IModule module in app.Modules)
+            {
+                IModule target = module;
+                b.Toggle(target.Title, app.IsEnabled(target), delegate(bool on)
+                {
+                    // Switching a module rebuilds this page, so it runs after the click has finished.
+                    BeginInvoke((MethodInvoker)delegate { app.SetModuleEnabled(target, on); });
+                });
+            }
+            b.Note("Un module désactivé ne fait rien en arrière-plan et disparaît de la barre latérale et du menu.");
+
+            foreach (IModule module in app.ActiveModules()) module.AddSettings(b);
+
+            b.Section("À propos");
+            updateButton = b.Button("Deck " + Info.Version, "Vérifier les mises à jour", delegate
+            {
+                if (app.Update != null) app.InstallUpdate(); else app.CheckForUpdates(true);
+            });
+            // Wide enough for either of its two labels, so it doesn't jump when the text changes.
+            int wide = Math.Max(updateButton.Width, Canvas.Measure("Installer la version 00.00.00", Theme.BodyBold).Width + Theme.Px(28));
+            updateButton.Left -= wide - updateButton.Width;
+            updateButton.Width = wide;
+            updateNote = b.Note("");
+            b.Toggle("Chercher les mises à jour au démarrage", app.AutoCheckUpdates, delegate(bool on) { app.AutoCheckUpdates = on; });
+            b.Button("Réglages et journaux", "Ouvrir le dossier", delegate
+            {
+                try { Process.Start("explorer.exe", "\"" + app.DataDir + "\""); } catch { }
+            });
+            ShowUpdateState();
+            app.UpdateChanged += ShowUpdateState;
+
+            Control spacer = new Control();
+            spacer.Bounds = new Rectangle(0, b.Bottom, 1, Theme.Px(24));
+            Controls.Add(spacer);
+        }
+
+        Control AppearanceButtons()
+        {
+            string current = app.Cfg.Get("app.Appearance", "system");
+            string[] names = { "Système", "Clair", "Sombre" };
+            Control[] buttons = new Control[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                string value = Theme.Appearances[i];
+                Btn b = new Btn(names[i], BtnKind.Ghost);
+                b.Checked = value == current;
+                b.Click += delegate { ChangeTheme(value, app.Cfg.Get("app.Accent", Theme.DefaultAccent)); };
+                buttons[i] = b;
+            }
+            return SettingsBuilder.Group(Theme.Px(2), buttons);
+        }
+
+        Control AccentSwatches()
+        {
+            string current = app.Cfg.Get("app.Accent", Theme.DefaultAccent);
+            Control[] swatches = new Control[Theme.Accents.Length];
+            for (int i = 0; i < swatches.Length; i++)
+            {
+                string value = Theme.Accents[i];
+                Swatch s = new Swatch(Theme.AccentColor(value, Theme.Dark), value == current);
+                s.Click += delegate { ChangeTheme(app.Cfg.Get("app.Appearance", "system"), value); };
+                swatches[i] = s;
+            }
+            return SettingsBuilder.Group(Theme.Px(4), swatches);
+        }
+
+        // Changing the theme rebuilds this page, so it runs after the click has finished.
+        void ChangeTheme(string appearance, string accent)
+        {
+            BeginInvoke((MethodInvoker)delegate { app.SetTheme(appearance, accent); });
+        }
+
+        void ShowStartupNote()
+        {
+            StartupState state = Startup.State();
+            string last = app.Cfg.Get("app.LastAutoStart", "");
+            string text = "";
+            if (state == StartupState.DisabledInWindows) text = "Désactivé dans les paramètres de démarrage de Windows. Réactive-le ici.";
+            else if (state == StartupState.On) text = last.Length > 0 ? "Dernier lancement par Windows : " + last + "." : "Windows n'a pas encore lancé Deck. Cette ligne se met à jour à la prochaine ouverture de session.";
+            startupNote.Set(text, Tone.Dim);
+        }
+
+        // The update row: what the last check found, and a button that checks or installs.
+        void ShowUpdateState()
+        {
+            if (IsDisposed) return;
+            if (app.SourceCopy)
+            {
+                updateButton.Enabled = false;
+                updateNote.Set("Copie de développement\u00a0: elle se met à jour avec build.ps1, pas depuis GitHub.", Tone.Dim);
+                return;
+            }
+            updateButton.Text = app.Update != null ? "Installer la version " + app.Update.Version : "Vérifier les mises à jour";
+            updateButton.Invalidate();
+            updateNote.Set(app.UpdateStatus, Tone.Dim);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) app.UpdateChanged -= ShowUpdateState;
+            base.Dispose(disposing);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Native.StyleScrollBars(Handle, Theme.Dark);
+        }
+    }
+}

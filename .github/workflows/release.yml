@@ -1,0 +1,46 @@
+# Builds Deck.exe from the source and publishes it as a release when a version tag is pushed.
+# The app's updater installs Deck.exe from these releases and checks it against Deck.exe.sha256.
+#
+# To release: set the version in src/App/Info.cs, commit, then push a tag with the same number:
+#   git tag v1.2.0
+#   git push origin v1.2.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Get the source
+        shell: powershell
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+
+      - name: Build
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+      - name: Check that the tag matches the version in the source
+        shell: powershell
+        run: |
+          $version = (Get-Item Deck.exe).VersionInfo.ProductVersion
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match the version in src/App/Info.cs ($version)" }
+
+      - name: Publish the release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash Deck.exe -Algorithm SHA256).Hash.ToLower()
+          [System.IO.File]::WriteAllText("$PWD\Deck.exe.sha256", $hash)
+          gh release create "${{ github.ref_name }}" Deck.exe Deck.exe.sha256 --repo "${{ github.repository }}" --title "Deck ${{ github.ref_name }}" --notes "Download Deck.exe and run it: it installs itself. If Deck is already installed, use Paramètres > Vérifier les mises à jour instead."
