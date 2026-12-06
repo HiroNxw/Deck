@@ -34,10 +34,12 @@ A copy that sits in its source folder (next to `build.ps1`) runs in place with i
 
 ## Releasing a new version
 
-1. Set the version in `src\App\Info.cs`.
-2. Commit, then push a tag with the same number: `git tag v1.2.0` and `git push origin v1.2.0`.
+1. Set the version in `src\App\Info.cs`, commit and push.
+2. Make the tag with the same number, either way:
+   - on github.com: Releases > Draft a new release, type the tag (`v1.2.0`), Publish release;
+   - or `git tag v1.2.0` and `git push origin v1.2.0`.
 
-GitHub builds `Deck.exe` from the source and publishes the release (`.github\workflows\release.yml`). Installed copies then offer the update.
+GitHub then builds `Deck.exe` from the source and attaches it to the release (`.github\workflows\release.yml`), which takes about a minute. Installed copies offer the update after that.
 
 ## Where things are
 

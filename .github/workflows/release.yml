@@ -1,9 +1,9 @@
 # Builds Deck.exe from the source and publishes it as a release when a version tag is pushed.
 # The app's updater installs Deck.exe from these releases and checks it against Deck.exe.sha256.
 #
-# To release: set the version in src/App/Info.cs, commit, then push a tag with the same number:
-#   git tag v1.2.0
-#   git push origin v1.2.0
+# To release: set the version in src/App/Info.cs, commit and push, then either
+#   - on github.com: Releases > Draft a new release, type the tag (v1.2.0), Publish release, or
+#   - git tag v1.2.0 and git push origin v1.2.0
 name: Release
 
 on:
@@ -43,4 +43,14 @@ jobs:
         run: |
           $hash = (Get-FileHash Deck.exe -Algorithm SHA256).Hash.ToLower()
           [System.IO.File]::WriteAllText("$PWD\Deck.exe.sha256", $hash)
-          gh release create "${{ github.ref_name }}" Deck.exe Deck.exe.sha256 --repo "${{ github.repository }}" --title "Deck ${{ github.ref_name }}" --notes "Download Deck.exe and run it: it installs itself. If Deck is already installed, use Paramètres > Vérifier les mises à jour instead."
+          $tag = "${{ github.ref_name }}"
+          $repo = "${{ github.repository }}"
+          # The release already exists when it was made on github.com (which creates the tag);
+          # it doesn't when only the tag was pushed.
+          gh release view $tag --repo $repo *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $repo --title "Deck $tag" --notes "Download Deck.exe and run it: it installs itself. If Deck is already installed, use Parametres > Verifier les mises a jour instead."
+            if ($LASTEXITCODE -ne 0) { throw "could not create the release" }
+          }
+          gh release upload $tag Deck.exe Deck.exe.sha256 --repo $repo --clobber
+          if ($LASTEXITCODE -ne 0) { throw "could not attach the files" }
