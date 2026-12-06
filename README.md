@@ -131,6 +131,28 @@ Windows keeps two records per startup app: the command (registry `Run` key) and 
 
 To remove everything: uninstall Deck from Windows' installed apps and switch on "Supprimer aussi mes réglages, journaux et comptes Riot". Saved accounts can also be removed by hand in Credential Manager > Windows Credentials (entries named `Deck:`).
 
+## Licence
+
+Deck is released under the MIT licence (see `LICENSE`). The Geist font files keep their own licence, the SIL Open Font License (`assets\fonts\Geist-OFL.txt`).
+
+## Code signing policy
+
+Deck's releases are not signed yet, which is why Windows SmartScreen warns the first time. The project intends to apply to the SignPath Foundation programme for open-source projects. If it is accepted, releases will use free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org), and SignPath Foundation will appear as the publisher.
+
+- **How releases are built**: only by GitHub Actions (`.github\workflows\release.yml`), from the tagged source in this repository, with the compiler that ships with Windows. Nothing is built or uploaded by hand.
+- **Team roles**: committer, reviewer and approver of every release: [HiroNxw](https://github.com/HiroNxw), the owner of this repository. Changes from anyone else come in as pull requests and are reviewed before they are merged.
+- **Checking a download**: each release carries `Deck.exe.sha256`, and the in-app updater refuses a download that doesn't match it.
+
+## Privacy
+
+Deck has no account, no analytics and no telemetry. It connects to the internet only for these, and nothing else:
+
+- **Pings** to your router and to the addresses set in Settings (by default `1.1.1.1`), for the lag monitor.
+- **Update check**: it asks GitHub's public API for the latest release of this repository at startup and once a day, and downloads the new version from GitHub when you choose to install it. No information about you or your PC is sent beyond what any web request carries (your IP address, and "Deck" with its version number). Settings > À propos turns the automatic check off.
+- **Discord**: only if you fill in a webhook address, the name of a timer that ran out is posted to it.
+
+Saved passwords, sessions and settings stay on your PC.
+
 ## Credits
 
 The interface is set in [Geist](https://vercel.com/font) (Vercel, SIL Open Font License, see `assets\fonts\Geist-OFL.txt`). The three font files are built into the exe and loaded for Deck only; nothing is installed in Windows.
