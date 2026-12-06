@@ -1,7 +1,8 @@
 // Deck - its own notification: a small card at the bottom right of the main screen, with up to
 // two buttons (which a Windows tray notification can't have). It never takes the keyboard focus,
 // so it doesn't interrupt what you are doing, and it is an ordinary window: nothing is drawn
-// inside another program.
+// inside another program. A thin bar along its bottom edge empties as the time it has left runs
+// out (it waits while the mouse is on the card), and "Ignorer" at the top right closes it at once.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -23,7 +24,11 @@ namespace Deck
         readonly Timer life = new Timer();
         readonly Rectangle[] buttons;
         Rectangle textArea;
-        int secondsLeft, hover = None;
+        readonly int closeWidth;
+        readonly float total;           // how long the card stays, in milliseconds
+        float left;                     // how much of that is left
+        DateTime lastTick;
+        int hover = None;
         bool ownBorder = true, closed;
 
         // labels/actions: up to two buttons (may be empty). click: runs when the card itself is
@@ -42,6 +47,7 @@ namespace Deck
         {
             Toast t = new Toast(title, text, 0, labels, new Action[labels.Length], null);
             t.life.Stop();
+            t.left = t.total * 0.6f;   // so that the bar shows in the picture
             return t;
         }
 
@@ -53,7 +59,7 @@ namespace Deck
         Toast(string title, string text, int seconds, string[] labels, Action[] actions, Action click)
         {
             this.title = title; this.text = text; this.labels = labels; this.actions = actions; this.click = click;
-            secondsLeft = seconds;
+            total = left = Math.Max(1, seconds) * 1000f;
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
             look = Look.At(new Point(area.Right - 1, area.Bottom - 1));
             FormBorderStyle = FormBorderStyle.None;
@@ -64,6 +70,7 @@ namespace Deck
             BackColor = Theme.Bg;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
 
+            closeWidth = Canvas.Measure(L.T("Ignorer"), look.Soft).Width + Canvas.Measure(CloseGlyph, look.Icons).Width + look.Px(22);
             int pad = look.Px(14), width = look.Px(340), inner = width - 2 * pad;
             int y = pad + Canvas.Measure(title, look.BodyBold).Height + look.Px(4);
             int textH = Canvas.MeasureWrapped(text, look.Body, inner);
@@ -83,13 +90,19 @@ namespace Deck
                 }
                 y += look.Px(30);
             }
-            ClientSize = new Size(width, y + pad);
+            ClientSize = new Size(width, y + pad + BarHeight);
 
-            life.Interval = 1000;
+            lastTick = DateTime.UtcNow;
+            life.Interval = 40;
             life.Tick += delegate
             {
-                if (Bounds.Contains(Cursor.Position)) return;
-                if (--secondsLeft <= 0) Dismiss();
+                DateTime now = DateTime.UtcNow;
+                float passed = (float)(now - lastTick).TotalMilliseconds;
+                lastTick = now;
+                if (Bounds.Contains(Cursor.Position)) return;   // it waits while the mouse is on it
+                left -= Math.Min(passed, 500f);                 // a hiccup of the PC never eats the whole time
+                if (left <= 0) { Dismiss(); return; }
+                Invalidate(BarRect);
             };
             life.Start();
         }
@@ -136,7 +149,11 @@ namespace Deck
             Restack();
         }
 
-        Rectangle CloseRect { get { int s = look.Px(26); return new Rectangle(ClientSize.Width - s - look.Px(6), look.Px(6), s, s); } }
+        const string CloseGlyph = "";
+
+        int BarHeight { get { return look.Px(3); } }
+        Rectangle BarRect { get { return new Rectangle(0, ClientSize.Height - BarHeight, ClientSize.Width, BarHeight); } }
+        Rectangle CloseRect { get { return new Rectangle(ClientSize.Width - closeWidth - look.Px(8), look.Px(8), closeWidth, look.Px(26)); } }
 
         int Hit(Point p)
         {
@@ -181,8 +198,12 @@ namespace Deck
             Rectangle close = CloseRect;
             Canvas.DrawStr(g, title, look.BodyBold, Theme.Text, new Rectangle(pad, pad, close.X - pad - look.Px(4), look.Px(24)));
             if (hover == CloseBox) Theme.FillRound(g, Theme.Muted, close, look.Px(6));
-            Size cs = Canvas.Measure(g, "", look.Icons);
-            Canvas.DrawStr(g, "", look.Icons, hover == CloseBox ? Theme.Text : Theme.TextDim, close.X + (close.Width - cs.Width) / 2, close.Y + (close.Height - cs.Height) / 2);
+            // "Ignorer" and a cross: closes the card without doing anything else.
+            Color closeColor = hover == CloseBox ? Theme.Text : Theme.TextDim;
+            Size ws = Canvas.Measure(g, L.T("Ignorer"), look.Soft), cs = Canvas.Measure(g, CloseGlyph, look.Icons);
+            int cx = close.X + (close.Width - ws.Width - look.Px(4) - cs.Width) / 2;
+            Canvas.DrawStr(g, L.T("Ignorer"), look.Soft, closeColor, cx, close.Y + (close.Height - ws.Height) / 2 - 1);
+            Canvas.DrawStr(g, CloseGlyph, look.Icons, closeColor, cx + ws.Width + look.Px(4), close.Y + (close.Height - cs.Height) / 2);
             Canvas.DrawWrapped(g, text, look.Body, Theme.TextDim, textArea);
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -203,6 +224,14 @@ namespace Deck
                 Font f = primary ? look.BodyBold : look.Body;
                 Size ts = Canvas.Measure(g, labels[i], f);
                 Canvas.DrawStr(g, labels[i], f, fg, r.X + (r.Width - ts.Width) / 2, r.Y + (r.Height - ts.Height) / 2 - 1);
+            }
+            // The time left before the card goes away by itself.
+            Rectangle bar = BarRect;
+            using (SolidBrush track = new SolidBrush(Theme.Muted)) g.FillRectangle(track, bar);
+            int filled = (int)Math.Round(bar.Width * Math.Max(0f, Math.Min(1f, left / total)));
+            if (filled > 0)
+            {
+                using (SolidBrush fill = new SolidBrush(Theme.Primary)) g.FillRectangle(fill, bar.X, bar.Y, filled, bar.Height);
             }
         }
     }

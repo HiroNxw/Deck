@@ -174,6 +174,7 @@ namespace Deck
             d["Général"] = "General";
             d["Hors ligne"] = "Offline";
             d["Identifiant Discord"] = "Discord user ID";
+            d["Ignorer"] = "Dismiss";
             d["Il n'y a pas encore de sauvegarde."] = "There is no backup yet.";
             d["Il reste dans la zone de notification. Clic droit sur l'icône pour quitter."] = "It stays in the tray. Right-click the icon to exit.";
             d["Ils s'afficheront ici avec l'heure"] = "They will be listed here with";
@@ -213,6 +214,7 @@ namespace Deck
             d["La connexion mémorisée par le Riot Client est trop volumineuse pour être enregistrée."] = "The sign-in remembered by the Riot Client is too large to save.";
             d["La liste est pleine."] = "The list is full.";
             d["La mise à jour a échoué\u00a0: "] = "The update failed: ";
+            d["La notification Deck reste affichée (secondes)"] = "Deck's notification stays for (seconds)";
             d["La page Minuteurs défile quand il y a beaucoup de minuteurs."] = "The Timers page scrolls when there are many timers.";
             d["La restauration a échoué\u00a0: "] = "The restore failed: ";
             d["La température du processeur demande un pilote que Deck n'installe pas\u00a0: Windows Defender signale ce type de pilote et un anti-triche peut le refuser."] = "The processor temperature needs a driver that Deck does not install: Windows Defender flags that kind of driver and an anti-cheat can refuse it.";
@@ -258,6 +260,7 @@ namespace Deck
             d["Minuteur taxe"] = "Tax timer";
             d["Minuteur taxe (1 heure)"] = "Tax timer (1 hour)";
             d["Minuteurs"] = "Timers";
+            d["Minuteurs : la notification reste 10 secondes, durée réglable dans les paramètres."] = "Timers: the notification stays 10 seconds, and the length can be changed in the settings.";
             d["Minuteurs : raccourci pour relancer, notification avec boutons, mention Discord, compte à rebours flottant."] = "Timers: shortcut to restart, notification with buttons, Discord mention, floating countdown.";
             d["Minuteurs en grand : le bouton Ajouter propose aussi les minuteurs ROB RUN tout prêts, et les cartes prennent toute la largeur."] = "Large timers: the Add button also offers the ready-made ROB RUN timers, and the cards use the full width.";
             d["Minuteurs en grand : une carte par minuteur qui remplit la fenêtre, lisible de loin ou sur un second écran. Bouton Grand / Liste en haut à droite."] = "Large timers: one card per timer filling the window, readable from far away or on a second screen. Large / List button at the top right.";
@@ -275,6 +278,7 @@ namespace Deck
             d["Nom d'utilisateur Riot"] = "Riot username";
             d["Note (facultatif)"] = "Note (optional)";
             d["Notification Deck avec boutons (sinon celle de Windows)"] = "Deck notification with buttons (otherwise the Windows one)";
+            d["Notifications Deck : une barre montre le temps restant avant qu'elles disparaissent, et un bouton Ignorer les ferme tout de suite."] = "Deck notifications: a bar shows the time left before they go away, and a Dismiss button closes them at once.";
             d["Nouveautés"] = "What's new";
             d["Nouveautés de cette version"] = "What's new in this version";
             d["Nouveaux modules : Audio, Jeux et Système."] = "New modules: Audio, Games and System.";

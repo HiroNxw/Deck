@@ -21,6 +21,12 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.4";
+            s.Lines.Add(L.T("Notifications Deck : une barre montre le temps restant avant qu'elles disparaissent, et un bouton Ignorer les ferme tout de suite."));
+            s.Lines.Add(L.T("Minuteurs : la notification reste 10 secondes, durée réglable dans les paramètres."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.3";
             s.Lines.Add(L.T("Minuteurs en grand : le bouton Ajouter propose aussi les minuteurs ROB RUN tout prêts, et les cartes prennent toute la largeur."));
             s.Lines.Add(L.T("Un bouton Réglages sur les pages Réseau, Comptes Riot, Minuteurs et Audio ouvre directement leurs réglages."));

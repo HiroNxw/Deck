@@ -231,6 +231,8 @@ namespace Deck
 
         // Deck's own notification card with buttons, or the Windows tray notification.
         public bool UseToast { get { return app.Cfg.GetBool("timers.Toast", true); } set { app.Cfg.Set("timers.Toast", value); } }
+        // How long Deck's notification stays before it goes away by itself.
+        public int ToastSeconds { get { return app.Cfg.GetInt("timers.ToastSeconds", 10, 3, 120); } set { app.Cfg.Set("timers.ToastSeconds", value); } }
 
         // What the "+N min" button on the card adds.
         public int SnoozeMinutes { get { return app.Cfg.GetInt("timers.Snooze", 5, 1, 120); } set { app.Cfg.Set("timers.Snooze", value); } }
@@ -259,6 +261,7 @@ namespace Deck
             settings.Section(Title);
             settings.Toggle(L.T("Jouer un son quand un minuteur arrive à zéro"), PlaySound, delegate(bool on) { PlaySound = on; });
             settings.Toggle(L.T("Notification Deck avec boutons (sinon celle de Windows)"), UseToast, delegate(bool on) { UseToast = on; });
+            settings.Number(L.T("La notification Deck reste affichée (secondes)"), ToastSeconds, 3, 120, delegate(int seconds) { ToastSeconds = seconds; });
             settings.Number(L.T("Bouton « plus tard » : report de (minutes)"), SnoozeMinutes, 1, 120, delegate(int minutes) { SnoozeMinutes = minutes; });
             settings.Toggle(L.T("Compte à rebours flottant, toujours visible"), WidgetOn, delegate(bool on) { WidgetOn = on; });
             settings.Note(L.T("Visible quand un minuteur tourne. Glisser : déplacer. Double-clic : relancer. Clic droit : masquer."));
@@ -480,7 +483,7 @@ namespace Deck
                     r.Next = now.AddMinutes(r.Minutes);   // counted from now, so a long sleep doesn't cause a burst
                     string text = L.T("C'est l'heure. Prochain rappel à ") + r.Next.ToString("HH:mm") + ".";
                     Action open = delegate { app.ShowWindow(Id); };
-                    if (UseToast) app.ShowToast(r.Name, text, 12, NoLabels, NoActions, open);
+                    if (UseToast) app.ShowToast(r.Name, text, ToastSeconds, NoLabels, NoActions, open);
                     else app.Notify(r.Name, text, false, open);
                     push = L.T("C'est l'heure.");
                 }
@@ -491,7 +494,7 @@ namespace Deck
                     {
                         int later = SnoozeMinutes;
                         // The timer may have been removed by the time a button is pressed.
-                        app.ShowToast(r.Name, L.T("Prêt. Relance-le une fois que c'est fait (") + r.Length() + ").", 30,
+                        app.ShowToast(r.Name, L.T("Prêt. Relance-le une fois que c'est fait (") + r.Length() + ").", ToastSeconds,
                             new string[] { L.T("Relancer"), "+" + later + " min" },
                             new Action[] { delegate { if (Items.Contains(timer)) Restart(timer); }, delegate { if (Items.Contains(timer)) Snooze(timer, later); } },
                             delegate { app.ShowWindow(Id); });
