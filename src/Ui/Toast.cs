@@ -3,6 +3,8 @@
 // so it doesn't interrupt what you are doing, and it is an ordinary window: nothing is drawn
 // inside another program. A thin bar along its bottom edge empties as the time it has left runs
 // out (it waits while the mouse is on the card), and "Ignorer" at the top right closes it at once.
+// A badge on its left (see Badge) and the colour of that bar say what it is about before any
+// word is read: a timer for the plants, the tax, the lab.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,6 +19,7 @@ namespace Deck
         static readonly List<Toast> open = new List<Toast>();
 
         readonly Look look;
+        readonly Badge badge;           // may be null
         readonly string title, text;
         readonly string[] labels;
         readonly Action[] actions;
@@ -34,10 +37,10 @@ namespace Deck
 
         // labels/actions: up to two buttons (may be empty). click: runs when the card itself is
         // clicked (may be null). The card goes away by itself after seconds, unless the mouse is on it.
-        public static void Show(string title, string text, int seconds, string[] labels, Action[] actions, Action click)
+        public static void Show(Badge badge, string title, string text, int seconds, string[] labels, Action[] actions, Action click)
         {
             while (open.Count >= 4) open[0].Dismiss();
-            Toast t = new Toast(title, text, seconds, labels, actions, click);
+            Toast t = new Toast(badge, title, text, seconds, labels, actions, click);
             open.Add(t);
             Restack();
             t.Opacity = 0.05;   // it fades in
@@ -45,9 +48,9 @@ namespace Deck
         }
 
         // For the self check: a card that is never shown on screen and never counts down.
-        internal static Toast Preview(string title, string text, string[] labels)
+        internal static Toast Preview(Badge badge, string title, string text, string[] labels)
         {
-            Toast t = new Toast(title, text, 0, labels, new Action[labels.Length], null);
+            Toast t = new Toast(badge, title, text, 0, labels, new Action[labels.Length], null);
             t.life.Stop();
             t.left = t.total * 0.6f;   // so that the bar shows in the picture
             return t;
@@ -58,9 +61,9 @@ namespace Deck
             while (open.Count > 0) open[0].Dismiss();
         }
 
-        Toast(string title, string text, int seconds, string[] labels, Action[] actions, Action click)
+        Toast(Badge badge, string title, string text, int seconds, string[] labels, Action[] actions, Action click)
         {
-            this.title = title; this.text = text; this.labels = labels; this.actions = actions; this.click = click;
+            this.badge = badge; this.title = title; this.text = text; this.labels = labels; this.actions = actions; this.click = click;
             total = left = Math.Max(1, seconds) * 1000f;
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
             look = Look.At(new Point(area.Right - 1, area.Bottom - 1));
@@ -73,11 +76,11 @@ namespace Deck
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
 
             closeWidth = Canvas.Measure(L.T("Ignorer"), look.Soft).Width + Canvas.Measure(CloseGlyph, look.Icons).Width + look.Px(22);
-            int pad = look.Px(14), width = look.Px(340), inner = width - 2 * pad;
+            int pad = look.Px(14), width = look.Px(340), inner = width - 2 * pad - Side;
             int y = pad + Canvas.Measure(title, look.BodyBold).Height + look.Px(4);
             int textH = Canvas.MeasureWrapped(text, look.Body, inner);
-            textArea = new Rectangle(pad, y, inner, textH + look.Px(2));
-            y += textH;
+            textArea = new Rectangle(pad + Side, y, inner, textH + look.Px(2));
+            y = Math.Max(y + textH, badge == null ? 0 : pad + BadgeSize);
             buttons = new Rectangle[labels.Length];
             if (labels.Length > 0)
             {
@@ -157,6 +160,8 @@ namespace Deck
 
         const string CloseGlyph = "";
 
+        int BadgeSize { get { return look.Px(34); } }
+        int Side { get { return badge == null ? 0 : BadgeSize + look.Px(12); } }   // the room the badge takes on the left
         int BarHeight { get { return look.Px(3); } }
         Rectangle BarRect { get { return new Rectangle(0, ClientSize.Height - BarHeight, ClientSize.Width, BarHeight); } }
         Rectangle CloseRect { get { return new Rectangle(ClientSize.Width - closeWidth - look.Px(8), look.Px(8), closeWidth, look.Px(26)); } }
@@ -202,7 +207,8 @@ namespace Deck
             }
             int pad = look.Px(14);
             Rectangle close = CloseRect;
-            Canvas.DrawStr(g, title, look.BodyBold, Theme.Text, new Rectangle(pad, pad, close.X - pad - look.Px(4), look.Px(24)));
+            if (badge != null) badge.Draw(g, pad, pad + look.Px(1), BadgeSize, true);
+            Canvas.DrawStr(g, title, look.BodyBold, Theme.Text, new Rectangle(pad + Side, pad, close.X - pad - Side - look.Px(4), look.Px(24)));
             if (hover == CloseBox) Theme.FillRound(g, Theme.Muted, close, look.Px(6));
             // "Ignorer" and a cross: closes the card without doing anything else.
             Color closeColor = hover == CloseBox ? Theme.Text : Theme.TextDim;
@@ -237,7 +243,7 @@ namespace Deck
             int filled = (int)Math.Round(bar.Width * Math.Max(0f, Math.Min(1f, left / total)));
             if (filled > 0)
             {
-                using (SolidBrush fill = new SolidBrush(Theme.Primary)) g.FillRectangle(fill, bar.X, bar.Y, filled, bar.Height);
+                using (SolidBrush fill = new SolidBrush(badge != null ? badge.Color : Theme.Primary)) g.FillRectangle(fill, bar.X, bar.Y, filled, bar.Height);
             }
         }
     }

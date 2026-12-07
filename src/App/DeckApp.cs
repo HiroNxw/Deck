@@ -166,7 +166,7 @@ namespace Deck
                 Window.BeginInvoke((MethodInvoker)delegate { WhatsNew.Show(Window, seen); });
                 return;
             }
-            ShowToast(L.T("Deck a été mis à jour"), L.T("Version ") + Info.Version + ".", 30, new string[] { L.T("Voir les nouveautés") },
+            ShowToast(Badge.News, L.T("Deck a été mis à jour"), L.T("Version ") + Info.Version + ".", 30, new string[] { L.T("Voir les nouveautés") },
                 new Action[] { delegate { ShowWindow(null); WhatsNew.Show(Window, seen); } }, null);
         }
 
@@ -425,11 +425,12 @@ namespace Deck
             noticeTimer.Start();
         }
 
-        // Deck's own notification card, with up to two buttons (see Toast).
-        public void ShowToast(string title, string text, int seconds, string[] labels, Action[] actions, Action click)
+        // Deck's own notification card, with up to two buttons (see Toast). badge says what it is
+        // about at a glance (see Badge); null for none.
+        public void ShowToast(Badge badge, string title, string text, int seconds, string[] labels, Action[] actions, Action click)
         {
             if (tray == null) return;
-            Toast.Show(title, text, seconds, labels, actions, click);
+            Toast.Show(badge, title, text, seconds, labels, actions, click);
         }
 
         // The tray icon's right-click menu. Built each time it opens, so module entries (the

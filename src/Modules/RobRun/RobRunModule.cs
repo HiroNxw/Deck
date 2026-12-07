@@ -134,7 +134,7 @@ namespace Deck
         // A Deck notification, and the Discord channel of the timers when one is set.
         void Announce(string title, string text)
         {
-            app.ShowToast(title, text, 30, new string[0], new Action[0], delegate { app.ShowWindow(Id); });
+            app.ShowToast(Badge.Warning, title, text, 30, new string[0], new Action[0], delegate { app.ShowWindow(Id); });
             TimersModule timers = app.Module<TimersModule>();
             if (timers == null || !app.IsEnabled(timers)) return;
             string url = timers.Webhook;

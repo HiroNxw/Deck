@@ -175,7 +175,7 @@ namespace Deck
 
         void Tell(string text)
         {
-            app.ShowToast(L.T("Sortie audio"), text, 3, new string[0], new Action[0], null);
+            app.ShowToast(Badge.Sound, L.T("Sortie audio"), text, 3, new string[0], new Action[0], null);
         }
 
         // "audio.Skip.Count" and "audio.Skip.<n>": the ids of the outputs left out of the cycle.

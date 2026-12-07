@@ -177,7 +177,15 @@ namespace Deck
                         popup.Update();
                         Capture(popup, Path.Combine(folder, look[0] + "-tray-menu.png"));
                     }
-                    using (Toast toast = Toast.Preview("Minuteur taxe", L.T("Prêt. Relance-le une fois que c'est fait (") + "1 h).", new string[] { L.T("Relancer"), "+5 min" })) Picture(toast, Path.Combine(folder, look[0] + "-toast.png"));
+                    using (Toast toast = Toast.Preview(Badge.Money, "Minuteur taxe", L.T("Prêt. Relance-le une fois que c'est fait (") + "1 h).", new string[] { L.T("Relancer"), "+5 min" })) Picture(toast, Path.Combine(folder, look[0] + "-toast.png"));
+                    // One card for each kind of badge, to see that every symbol is drawn.
+                    Badge[] badges = { Badge.Plant, Badge.Reactor, Badge.Freezer, Badge.Clock, Badge.Warning, Badge.Sound, Badge.News, null };
+                    string[] badgeNames = { "plant", "reactor", "freezer", "clock", "warning", "sound", "news", "plain" };
+                    for (int b = 0; b < badges.Length; b++)
+                    {
+                        string[] none = new string[0];
+                        using (Toast toast = Toast.Preview(badges[b], "Minuteur drogue \u00d73", L.T("C'est l'heure. Prochain rappel à ") + "18:06.", none)) Picture(toast, Path.Combine(folder, look[0] + "-toast-" + badgeNames[b] + ".png"));
+                    }
                     using (Hint hint = Hint.Preview(L.T("Relancer maintenant"))) Picture(hint, Path.Combine(folder, look[0] + "-hint.png"));
                     using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) Picture(dialog, Path.Combine(folder, look[0] + "-install-dialog.png"));
                     using (InstallDialog dialog = new InstallDialog(Application.ExecutablePath)) { dialog.PreviewProgress(); Picture(dialog, Path.Combine(folder, look[0] + "-install-progress.png")); }

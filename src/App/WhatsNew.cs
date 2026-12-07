@@ -21,6 +21,12 @@ namespace Deck
             List<Section> all = new List<Section>();
 
             Section s = new Section();
+            s.Version = "1.3.9";
+            s.Lines.Add(L.T("Notifications : un symbole coloré dit tout de suite de quoi il s'agit, plante pour la drogue, dollar pour la taxe, éprouvette pour le réacteur, flocon pour le congélateur, réveil pour les autres minuteurs. La barre de temps prend la même couleur."));
+            s.Lines.Add(L.T("Le même symbole apparaît sur les cartes des minuteurs, dans la liste et dans le compte à rebours flottant."));
+            all.Add(s);
+
+            s = new Section();
             s.Version = "1.3.8";
             s.Lines.Add(L.T("Labo : temps revérifiés sur plusieurs sites. Les réacteurs ne changent pas ; le congélateur avec plusieurs améliorations sonne un peu plus tard, pour ne jamais sonner avant la fin."));
             s.Lines.Add(L.T("Page ROB RUN : le bonus de 20 % est celui d'un laboratoire de la carte à côté de ta base, il est donc désactivé au départ."));

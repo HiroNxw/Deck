@@ -126,12 +126,12 @@ namespace Deck
                 Theme.FillRound(g, r.Ready ? Theme.Mix(Theme.Bg, Theme.Yellow, lit ? 0.14f : 0.08f) : Theme.Bg, c, radius);
                 Theme.StrokeRound(g, r.Ready ? Theme.Yellow : Theme.Border, c, radius);
 
-                // Top row: dot, name, and the length on the right.
+                // Top row: what kind of timer it is, its name, and the length on the right.
                 Font nameFont = NameFont(c), smallFont = SmallFont(c);
                 Size ns = Measure(g, r.Label, nameFont);
-                int dot = Math.Max(Theme.Px(8), ns.Height / 3), x = c.X + pad;
-                using (SolidBrush b = new SolidBrush(accent)) g.FillEllipse(b, x, c.Y + pad + (ns.Height - dot) / 2, dot, dot);
-                x += dot + Math.Max(Theme.Px(8), dot);
+                int x = c.X + pad;
+                r.Badge.Draw(g, x, c.Y + pad, ns.Height, r.On);
+                x += Lead(ns);
                 // Top right: the length and the time of day it ends at, as much of it as leaves
                 // every card's name whole (the same on all cards, so they read alike).
                 string detail = Detail(r, level);
@@ -190,13 +190,15 @@ namespace Deck
         static Font NameFont(Rectangle c) { return Theme.Sized(true, Math.Max(Theme.Px(14), Math.Min(Theme.Px(30), c.Height / 10))); }
         static Font SmallFont(Rectangle c) { return Theme.Sized(false, Math.Max(Theme.Px(12), Math.Min(Theme.Px(22), c.Height / 14))); }
 
+        // The room the badge takes before a name of this size: as tall as the name, plus a gap.
+        static int Lead(Size name) { return name.Height + Math.Max(Theme.Px(8), name.Height / 3); }
+
         // The most this card can say at its top right with its name still shown in full.
         static int DetailLevel(Graphics g, Reminder r, Rectangle c)
         {
             Font nameFont = NameFont(c), smallFont = SmallFont(c);
             Size ns = Measure(g, r.Label, nameFont);
-            int dot = Math.Max(Theme.Px(8), ns.Height / 3);
-            int room = c.Right - Pad(c) - (c.X + Pad(c) + dot + Math.Max(Theme.Px(8), dot)) - ns.Width - Theme.Px(12);
+            int room = c.Right - Pad(c) - (c.X + Pad(c) + Lead(ns)) - ns.Width - Theme.Px(12);
             for (int level = 0; level < NoDetail; level++)
             {
                 if (Measure(g, Detail(r, level), smallFont).Width <= room) return level;

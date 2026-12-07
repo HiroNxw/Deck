@@ -317,9 +317,8 @@ namespace Deck
                 int top = i * RowH;
                 if (i == hoverRow) Theme.FillRound(g, Theme.Mix(Theme.Bg, Theme.Muted, 0.6f), new Rectangle(0, top + 1, Width - 1, RowH - 3), Theme.Px(6));
 
-                int d = Theme.Px(8);
-                Color dot = !r.On ? Theme.Faint : r.Ready ? Theme.Yellow : Theme.Green;
-                using (SolidBrush b = new SolidBrush(dot)) g.FillEllipse(b, pad + Theme.Px(2), top + (RowH - d) / 2, d, d);
+                int d = Theme.Px(22);
+                r.Badge.Draw(g, pad, top + (RowH - d) / 2, d, r.On);
 
                 // Right side first, so the name knows how much room is left.
                 Rectangle restart = PartRect(i, Restart);
@@ -331,7 +330,7 @@ namespace Deck
                 Icon(g, i, Pencil, "");
                 Switch.Draw(g, PartRect(i, Toggle), r.On);
 
-                int x = pad + Theme.Px(24), right = leftX - Theme.Px(12);
+                int x = pad + d + Theme.Px(10), right = leftX - Theme.Px(12);
                 Size ns = Measure(g, r.Label, Theme.BodyBold);
                 int nameW = Math.Min(ns.Width, right - x);
                 DrawStr(g, r.Label, Theme.BodyBold, r.On ? Theme.Text : Theme.TextDim, new Rectangle(x, top + (RowH - ns.Height) / 2 - 1, nameW, ns.Height));

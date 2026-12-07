@@ -282,6 +282,7 @@ namespace Deck
             d["Le Riot Client ne s'est pas ouvert en 2 minutes."] = "The Riot Client didn't open within 2 minutes.";
             d["Le code doit avoir au moins "] = "The code needs at least ";
             d["Le mot de passe enregistré de ce compte n'a pas pu être lu."] = "The saved password for this account couldn't be read.";
+            d["Le même symbole apparaît sur les cartes des minuteurs, dans la liste et dans le compte à rebours flottant."] = "The same symbol shows on the timer cards, in the list and in the floating countdown.";
             d["Le nom ne peut pas contenir le caractère |."] = "The name can't contain the | character.";
             d["Le nombre doit être un entier, 1 ou plus."] = "The count must be a whole number, 1 or more.";
             d["Le raccourci fait défiler les sorties dont l'interrupteur est activé sur la page Audio."] = "The shortcut cycles through the outputs whose switch is on, on the Audio page.";
@@ -335,6 +336,7 @@ namespace Deck
             d["Nom d'utilisateur Riot"] = "Riot username";
             d["Note (facultatif)"] = "Note (optional)";
             d["Notification Deck avec boutons (sinon celle de Windows)"] = "Deck notification with buttons (otherwise the Windows one)";
+            d["Notifications : un symbole coloré dit tout de suite de quoi il s'agit, plante pour la drogue, dollar pour la taxe, éprouvette pour le réacteur, flocon pour le congélateur, réveil pour les autres minuteurs. La barre de temps prend la même couleur."] = "Notifications: a coloured symbol says at once what it is about, a plant for the grow table, a dollar for the tax, a test tube for the reactor, a snowflake for the freezer, an alarm clock for other timers. The time bar takes the same colour.";
             d["Notifications Deck : une barre montre le temps restant avant qu'elles disparaissent, et un bouton Ignorer les ferme tout de suite."] = "Deck notifications: a bar shows the time left before they go away, and a Dismiss button closes them at once.";
             d["Notoriété"] = "Notoriety";
             d["Nouveautés"] = "What's new";

@@ -160,6 +160,15 @@ namespace Deck
         public bool Ready;             // ran out and is waiting to be restarted (only when Repeat is off)
         public DateTime Next;          // when the running round ends
 
+        // What it is about, as a coloured symbol on its notification, its card and the countdown.
+        public Badge Badge
+        {
+            get
+            {
+                return Kind == Tax ? Badge.Money : Kind == Grow ? Badge.Plant : Kind == Reactor ? Badge.Reactor : Kind == Freezer ? Badge.Freezer : Badge.Clock;
+            }
+        }
+
         // The name as it is shown: "Minuteur drogue ×3" when it stands for several.
         public string Label { get { return Count > 1 ? Name + " \u00d7" + Count : Name; } }
 
@@ -482,7 +491,7 @@ namespace Deck
         {
             if (!Items.Contains(timer)) return;
             Restart(timer);
-            if (UseToast) app.ShowToast(timer.Label, L.T("Relancé : ") + timer.Length() + ".", 3, NoLabels, NoActions, null);
+            if (UseToast) app.ShowToast(timer.Badge, timer.Label, L.T("Relancé : ") + timer.Length() + ".", 3, NoLabels, NoActions, null);
         }
 
         // ---------- floating countdown ----------
@@ -527,7 +536,7 @@ namespace Deck
                     r.Next = now.AddMinutes(r.Minutes);   // counted from now, so a long sleep doesn't cause a burst
                     string text = L.T("C'est l'heure. Prochain rappel à ") + r.Next.ToString("HH:mm") + ".";
                     Action open = delegate { app.ShowWindow(Id); };
-                    if (UseToast) app.ShowToast(r.Label, text, ToastSeconds, NoLabels, NoActions, open);
+                    if (UseToast) app.ShowToast(r.Badge, r.Label, text, ToastSeconds, NoLabels, NoActions, open);
                     else app.Notify(r.Label, text, false, open);
                     push = L.T("C'est l'heure.");
                 }
@@ -538,7 +547,7 @@ namespace Deck
                     {
                         int later = SnoozeMinutes;
                         // The timer may have been removed by the time a button is pressed.
-                        app.ShowToast(r.Label, L.T("Prêt. Relance-le une fois que c'est fait (") + r.Length() + ").", ToastSeconds,
+                        app.ShowToast(r.Badge, r.Label, L.T("Prêt. Relance-le une fois que c'est fait (") + r.Length() + ").", ToastSeconds,
                             new string[] { L.T("Relancer"), "+" + later + " min" },
                             new Action[] { delegate { if (Items.Contains(timer)) Restart(timer); }, delegate { if (Items.Contains(timer)) Snooze(timer, later); } },
                             delegate { app.ShowWindow(Id); });

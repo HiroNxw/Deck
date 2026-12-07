@@ -123,6 +123,7 @@ namespace Deck
         int Pad { get { return look.Px(10); } }
         int RowH { get { return look.Px(26); } }
         int Edge { get { return look.Px(6); } }
+        int BadgeSize { get { return look.Px(18); } }
 
         // The widest a time can be, so the window doesn't change width as the seconds tick.
         int TimeWidth()
@@ -138,7 +139,7 @@ namespace Deck
             int name = 0;
             foreach (Reminder r in rows) name = Math.Max(name, Canvas.Measure(r.Label, look.Body).Width);
             name = Math.Min(name, look.Px(180));
-            int width = Pad + look.Px(7) + look.Px(9) + name + look.Px(14) + TimeWidth() + Pad;
+            int width = Pad + BadgeSize + look.Px(8) + name + look.Px(14) + TimeWidth() + Pad;
             ClientSize = new Size(Math.Max(width, look.Px(150)), 2 * Edge + Math.Max(1, rows.Count) * RowH);
             Invalidate();
         }
@@ -214,19 +215,19 @@ namespace Deck
                 using (Pen p = new Pen(Theme.Border)) g.DrawRectangle(p, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
             }
             DateTime now = DateTime.Now;
-            int timeW = TimeWidth(), d = look.Px(7);
+            int timeW = TimeWidth(), d = BadgeSize;
             for (int i = 0; i < rows.Count; i++)
             {
                 Reminder r = rows[i];
                 int top = Edge + i * RowH;
-                using (SolidBrush b = new SolidBrush(r.Ready ? Theme.Yellow : Theme.Green)) g.FillEllipse(b, Pad, top + (RowH - d) / 2, d, d);
+                r.Badge.Draw(g, Pad, top + (RowH - d) / 2, d, true);
 
                 string left = r.Ready ? L.T("Prêt") : r.Left(now);
                 Size ls = Canvas.Measure(g, left, look.BodyBold);
                 int timeX = ClientSize.Width - Pad - ls.Width;
                 Canvas.DrawStr(g, left, look.BodyBold, r.Ready ? Theme.Yellow : Theme.Text, timeX, top + (RowH - ls.Height) / 2 - 1);
 
-                int x = Pad + d + look.Px(9), right = ClientSize.Width - Pad - timeW - look.Px(10);
+                int x = Pad + d + look.Px(8), right = ClientSize.Width - Pad - timeW - look.Px(10);
                 Size ns = Canvas.Measure(g, r.Label, look.Body);
                 Canvas.DrawStr(g, r.Label, look.Body, Theme.TextDim, new Rectangle(x, top + (RowH - ns.Height) / 2 - 1, Math.Max(10, right - x), ns.Height));
             }
